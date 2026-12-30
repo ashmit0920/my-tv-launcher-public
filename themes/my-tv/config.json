@@ -5,6 +5,7 @@
   "dock_band_all": true,
   "background_color": "#05070C",
   "roast_mode": true,
+  "greeting_name": "Your Name!",
   "wallpaper": true,
   "wallpaper_rotation_minutes": 30,
   "wallpaper_order": "sequential",

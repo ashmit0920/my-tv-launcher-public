@@ -24,6 +24,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
@@ -305,6 +306,46 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             glass.setAlpha(1f);
             glassShown = true;
         }
+    }
+
+    /** The glass as it was when the cards began to change size, stretch and all. */
+    private final RectF slideFrom = new RectF();
+
+    private void startGlassSlide(int stain) {
+        glass.setStain(stain);
+        ViewGroup.LayoutParams lp = glass.getLayoutParams();
+        float w = lp.width * glass.getScaleX(), h = lp.height * glass.getScaleY();
+        float x = glass.getTranslationX() + (lp.width - w) / 2f, y = glass.getTranslationY() + (lp.height - h) / 2f;
+        slideFrom.set(x, y, x + w, y + h);
+        springX.cancel();
+        springY.cancel();
+        if (morphSpring != null) morphSpring.cancel();
+        morph = 0f;
+        glassCardW = -1;
+    }
+
+    /** Puts the glass this part of the way to a place in the cards, each edge on its own line. */
+    private void slideGlass(View cards, Rect to, float radius, float part) {
+        Rect r = tileRect;
+        r.set(to);
+        root.offsetDescendantRectToMyCoords(cards, r);
+        float around = 9f * density;   // as glassOnCard: the zoom and GlassView's glow inset
+        float left = slideFrom.left + (r.left - around - slideFrom.left) * part;
+        float top = slideFrom.top + (r.top - around - slideFrom.top) * part;
+        float right = slideFrom.right + (r.right + around - slideFrom.right) * part;
+        float bottom = slideFrom.bottom + (r.bottom + around - slideFrom.bottom) * part;
+        ViewGroup.LayoutParams lp = glass.getLayoutParams();
+        lp.width = Math.round(right - left);
+        lp.height = Math.round(bottom - top);
+        glass.setLayoutParams(lp);
+        glass.setPivotX(lp.width / 2f);
+        glass.setPivotY(lp.height / 2f);
+        glass.setRadius(radius + 3f * density);
+        glass.setTranslationX(left);
+        glass.setTranslationY(top);
+        glassTargetX = left;
+        glassTargetY = top;
+        scaleGlass();
     }
 
     private void loadContinueRow() {
@@ -3005,6 +3046,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             @Override public void onCardFocused(View card, float radius, int color) {
                 libraryFocusPending = false;
                 glassOnCard(card, radius, color);
+            }
+
+            @Override public void onSlideStart(int color) {
+                startGlassSlide(color);
+            }
+
+            @Override public void onSlide(Rect to, float radius, float part) {
+                slideGlass(homeCards, to, radius, part);
             }
 
             @Override public void onLeave(boolean up) {

@@ -4545,16 +4545,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         picture.setBackground(card);
         picture.setClipToOutline(true);
         picture.setImageBitmap(code);
-        int side = Math.round(320 * density);
-        screen.addView(picture, new LinearLayout.LayoutParams(side, side));
-        TextView name = new TextView(this);
-        name.setText("Scan to join " + Config.wifiQrName);
-        name.setTextColor(Color.WHITE);
-        name.setTextSize(20);
-        name.setTypeface(greeting.getTypeface());
-        name.setPadding(0, Math.round(20 * density), 0, 0);
-        name.setGravity(Gravity.CENTER);
-        screen.addView(name);
+        // The picture carries its own name and password lines, so nothing secret is written here.
+        int high = Math.round(430 * density);
+        screen.addView(picture, new LinearLayout.LayoutParams(Math.round(high * code.getWidth() / (float) code.getHeight()), high));
         PopupWindow popup = glassPopup(screen, ViewGroup.LayoutParams.MATCH_PARENT);
         popup.setHeight(ViewGroup.LayoutParams.MATCH_PARENT);
         popup.setClippingEnabled(false);

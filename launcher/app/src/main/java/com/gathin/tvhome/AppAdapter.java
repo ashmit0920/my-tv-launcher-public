@@ -243,7 +243,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.animations = cfg.animations;
         this.advancedEffects = cfg.animations && cfg.advancedEffects;
         this.showHomeSettings = cfg.showHomeSettingsShortcut;
-        this.showLibrary = LibraryApps.showPill(cfg.appLibrary, cfg.libraryButton, cfg.showLibraryPill);
+        this.showLibrary = !cfg.singleRow && LibraryApps.showPill(cfg.appLibrary, cfg.libraryButton, cfg.showLibraryPill);
         this.reducedMotion = cfg.reducedMotion;
         this.focusOvershoot = cfg.focusOvershoot;
         this.rowsBelowDock = cfg.rowsBelowDock;
@@ -473,6 +473,25 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         notifyDataSetChanged();
     }
 
+    /** Clicks, keys and the opening icons of row_app_library, in the grid or (single_row) fixed under the dock. */
+    void wireFooter(View row) {
+        View button = row.findViewById(R.id.btnLibrary);
+        button.setOnClickListener(v -> listener.onLibraryRequested());
+        footerPill((TextView) button);
+        button.setOnKeyListener((v, key, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            return footerKey((ViewGroup) row, v, key);
+        });
+        for (int id : new int[] {R.id.btnFooterSettings, R.id.btnFooterDock}) {
+            View other = row.findViewById(id);
+            if (other == null) continue;   // layout-zh has App library alone
+            other.setOnClickListener(v -> listener.onFooterButton(id));
+            footerPill((TextView) other);
+            other.setOnKeyListener((v, key, event) ->
+                    event.getAction() == KeyEvent.ACTION_DOWN && footerKey((ViewGroup) row, v, key));
+        }
+    }
+
     /** A button after the last row: a round icon that opens out to show its name while focused. */
     private void footerPill(TextView pill) {
         float density = ctx.getResources().getDisplayMetrics().density;
@@ -521,21 +540,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == 1) {
             View row = LayoutInflater.from(ctx).inflate(R.layout.row_app_library, parent, false);
-            View button = row.findViewById(R.id.btnLibrary);
-            button.setOnClickListener(v -> listener.onLibraryRequested());
-            footerPill((TextView) button);
-            button.setOnKeyListener((v, key, event) -> {
-                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-                return footerKey((ViewGroup) row, v, key);
-            });
-            for (int id : new int[] {R.id.btnFooterSettings, R.id.btnFooterDock}) {
-                View other = row.findViewById(id);
-                if (other == null) continue;   // layout-zh has App library alone
-                other.setOnClickListener(v -> listener.onFooterButton(id));
-                footerPill((TextView) other);
-                other.setOnKeyListener((v, key, event) ->
-                        event.getAction() == KeyEvent.ACTION_DOWN && footerKey((ViewGroup) row, v, key));
-            }
+            wireFooter(row);
             return new RecyclerView.ViewHolder(row) { };
         }
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_app, parent, false);

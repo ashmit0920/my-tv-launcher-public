@@ -3137,6 +3137,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 btnWifi.setCompoundDrawableTintList(tint);
             }
         }
+        // The Settings gear follows the connection too: green while the TV is online.
+        if (wifiOnlineTint != null) {
+            ((TextView) findViewById(R.id.btnSettings)).setCompoundDrawableTintList(online ? wifiOnlineTint : wifiPlainTint);
+        }
     }
 
     /** config.xml icon_only_buttons. */

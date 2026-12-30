@@ -51,11 +51,11 @@ final class Weather {
         return hour.plusHours(3 - hour.getHour() % 3).atZone(zone).toInstant().toEpochMilli();
     }
 
-    /** Whether the morning's (6:00) or the evening's (18:00) forecast is still to be fetched. */
+    /** Whether the late morning's (11:00) or the evening's (18:00) forecast is still to be fetched. */
     static boolean due(long fetched, long now, ZoneId zone) {
         LocalDateTime time = Instant.ofEpochMilli(now).atZone(zone).toLocalDateTime();
-        LocalDateTime turn = time.toLocalDate().atTime(time.getHour() < 6 ? 0 : time.getHour() < 18 ? 6 : 18, 0);
-        if (time.getHour() < 6) turn = turn.minusHours(6);   // last evening's
+        LocalDateTime turn = time.getHour() < 11 ? time.toLocalDate().minusDays(1).atTime(18, 0)   // last evening's
+                : time.toLocalDate().atTime(time.getHour() < 18 ? 11 : 18, 0);
         return fetched > now || fetched < turn.atZone(zone).toInstant().toEpochMilli();
     }
 

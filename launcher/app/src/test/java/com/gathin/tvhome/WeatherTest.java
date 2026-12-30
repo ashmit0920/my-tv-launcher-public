@@ -36,10 +36,10 @@ public class WeatherTest {
 
     @Test public void fetchesEachMorningAndEvening() {
         assertTrue(Weather.due(0, at(30, 12, 0), INDIA));
-        assertFalse(Weather.due(at(30, 6, 5), at(30, 17, 59), INDIA));
-        assertTrue(Weather.due(at(30, 6, 5), at(30, 18, 0), INDIA));
-        assertFalse(Weather.due(at(30, 18, 1), at(31, 5, 59), INDIA));
-        assertTrue(Weather.due(at(30, 23, 0), at(31, 6, 0), INDIA));
+        assertFalse(Weather.due(at(30, 11, 5), at(30, 17, 59), INDIA));
+        assertTrue(Weather.due(at(30, 11, 5), at(30, 18, 0), INDIA));
+        assertFalse(Weather.due(at(30, 18, 1), at(31, 10, 59), INDIA));
+        assertTrue(Weather.due(at(30, 23, 0), at(31, 11, 0), INDIA));
         assertTrue(Weather.due(at(30, 17, 0), at(31, 2, 0), INDIA));
     }
 

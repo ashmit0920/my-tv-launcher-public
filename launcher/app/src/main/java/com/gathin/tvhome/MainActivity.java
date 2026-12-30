@@ -1375,6 +1375,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onPause() {
         super.onPause();
+        endSecret(false);
         resumed = false;
         inFront = false;
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
@@ -1533,6 +1534,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
+        if (gravityOff) return event.getKeyCode() != KeyEvent.KEYCODE_HOME;   // everything is on the floor: no remote for you
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0 && !reordering && openPopup == null
+                && secretCode.press(event.getKeyCode(), event.getEventTime())) {
+            dropEverything();
+            return true;
+        }
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
         // Vendor keys (TCL Netflix button, 4062) never reach the key services, only the focused window, so their
         // "hold:" entries run here too or nowhere. Only while resumed: onPause releases Home's holds, and a DOWN
@@ -1596,6 +1603,79 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return true;
         }
         return super.dispatchKeyEvent(event);   // arrows navigate; OK on a top-bar pill works as usual
+    }
+
+    private final SecretCode secretCode = new SecretCode();
+    /** The secret code's few seconds: the tiles are on the floor and keys are swallowed. */
+    private boolean gravityOff;
+    private TextView secretText;
+    private final List<View> fallen = new ArrayList<>();
+    private final Runnable secretRise = this::riseAgain;
+    private final Runnable secretEnd = () -> endSecret(true);
+
+    /** Up Up Down Down Left Right Left Right: the tiles, the top buttons and the clock fall off the screen. */
+    private void dropEverything() {
+        gravityOff = true;
+        hideGlass();
+        hideHero();
+        fallen.clear();
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            View card = grid.getChildAt(i).findViewById(R.id.card);
+            if (card != null) fallen.add(card);
+        }
+        ViewGroup bar = findViewById(R.id.topButtons);
+        for (int i = 0; i < bar.getChildCount(); i++) if (bar.getChildAt(i).getVisibility() == View.VISIBLE) fallen.add(bar.getChildAt(i));
+        TextView clock = findViewById(R.id.clock);
+        fallen.add(clock);
+        java.util.Random random = new java.util.Random();
+        for (int i = 0; i < fallen.size(); i++) {
+            fallen.get(i).animate().cancel();
+            fallen.get(i).animate().translationY(root.getHeight() * 1.2f).rotation(random.nextInt(140) - 70)
+                    .setInterpolator(new android.view.animation.AccelerateInterpolator(1.8f))
+                    .setStartDelay(i * 90L).setDuration(750).start();
+        }
+        secretText = new TextView(this);
+        secretText.setText("YOU BROKE IT.");
+        secretText.setTextSize(52);
+        secretText.setTextColor(0xFFFFFFFF);
+        secretText.setTypeface(clock.getTypeface());
+        secretText.setGravity(Gravity.CENTER);
+        secretText.setShadowLayer(12 * density, 0, 0, 0xB0000000);
+        secretText.setAlpha(0f);
+        root.addView(secretText, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        secretText.animate().alpha(1f).setStartDelay(1500).setDuration(250).start();
+        handler.postDelayed(secretRise, 4300);
+    }
+
+    private void riseAgain() {
+        if (!gravityOff) return;
+        secretText.setText("Relax. It was a joke.");
+        for (int i = 0; i < fallen.size(); i++) {
+            View view = fallen.get(i);
+            view.setTranslationY(-root.getHeight());
+            view.setRotation(0f);
+            view.animate().translationY(0f).setInterpolator(new android.view.animation.BounceInterpolator())
+                    .setStartDelay(i * 70L).setDuration(1000).start();
+        }
+        handler.postDelayed(secretEnd, 1100 + fallen.size() * 70L);
+    }
+
+    /** Puts everything back where it was; also when Home is left halfway through. */
+    private void endSecret(boolean refocus) {
+        if (!gravityOff) return;
+        gravityOff = false;
+        handler.removeCallbacks(secretRise);
+        handler.removeCallbacks(secretEnd);
+        for (View view : fallen) {
+            view.animate().cancel();
+            view.animate().setInterpolator(null).setStartDelay(0);
+            view.setTranslationY(0f);
+            view.setRotation(0f);
+        }
+        fallen.clear();
+        root.removeView(secretText);
+        secretText = null;
+        if (refocus) focusTile(Math.max(0, Math.min(lastFocused, adapter.appCount() - 1)));
     }
 
     /** Adapter position of the focused tile, or -1 when focus is not on a tile. */

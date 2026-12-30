@@ -1,0 +1,30 @@
+package com.gathin.tvhome;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class SecretCodeTest {
+    private static final int U = 19, D = 20, L = 21, R = 22;
+
+    private static int hits(long gap, int... keys) {
+        SecretCode code = new SecretCode();
+        int hits = 0;
+        long t = 10_000;
+        for (int k : keys) if (code.press(k, t += gap)) hits++;
+        return hits;
+    }
+
+    @Test public void theCode() { assertEquals(1, hits(300, U, U, D, D, L, R, L, R)); }
+    @Test public void extraUpFirst() { assertEquals(1, hits(300, U, U, U, D, D, L, R, L, R)); }
+    @Test public void afterOtherKeys() { assertEquals(1, hits(300, R, R, U, L, U, U, D, D, L, R, L, R)); }
+    @Test public void tooSlow() { assertEquals(0, hits(2500, U, U, D, D, L, R, L, R)); }
+    @Test public void wrong() { assertEquals(0, hits(300, U, U, D, D, L, R, R, L)); }
+
+    @Test public void roastsFitTheHeader() {
+        for (int h = 0; h < 24; h++) for (String s : Roast.lines(h)) assertTrue(s, s.length() <= 44);
+        assertFalse(Roast.lines(3) == Roast.lines(14));
+    }
+}

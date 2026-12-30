@@ -61,8 +61,6 @@ final class ContinueApps {
     /** The two rows. */
     static final class Rows {
         final List<WatchNextItem> started = new ArrayList<>(), suggested = new ArrayList<>();
-        /** Every film and series suggested, for the roulette. */
-        final List<WatchNextItem> pool = new ArrayList<>();
     }
 
     /** Off the main thread. */
@@ -77,7 +75,6 @@ final class ContinueApps {
         Map<String, List<WatchNextItem>> ideas = new LinkedHashMap<>();
         for (WatchNextItem item : all) {
             if (off.contains(item.packageName)) continue;
-            if (item.suggested && !item.clip && !videoSite(item.packageName)) rows.pool.add(item);
             if (item.suggested) ideas.computeIfAbsent(item.packageName, k -> new ArrayList<>()).add(item);
             else if (item.isInProgress() && rows.started.size() < CONTINUE_MAX && started.add(item.packageName + '\n' + item.title)) rows.started.add(item);
         }
@@ -89,18 +86,12 @@ final class ContinueApps {
         return rows;
     }
 
-    /** YouTube and its other players: videos, not films or series. */
-    private static boolean videoSite(String pkg) {
-        return pkg.contains("youtube") || pkg.contains("smarttube") || pkg.contains("teamsmart") || pkg.contains("liskovsoft");
-    }
-
     private static List<WatchNextItem> suggestions(Context ctx) {
         List<WatchNextItem> found = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
         String[] columns = {"_id", "package_name", TvContract.PreviewPrograms.COLUMN_TITLE, TvContract.PreviewPrograms.COLUMN_INTENT_URI,
                 TvContract.PreviewPrograms.COLUMN_POSTER_ART_URI, TvContract.PreviewPrograms.COLUMN_WEIGHT,
-                TvContract.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, TvContract.PreviewPrograms.COLUMN_DURATION_MILLIS,
-                TvContract.PreviewPrograms.COLUMN_TYPE};
+                TvContract.PreviewPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, TvContract.PreviewPrograms.COLUMN_DURATION_MILLIS};
         try (Cursor c = ctx.getContentResolver().query(TvContract.PreviewPrograms.CONTENT_URI, columns, null, null, null)) {
             Map<Long, List<WatchNextItem>> byWeight = new TreeMap<>(java.util.Comparator.reverseOrder());
             Set<String> seen = new HashSet<>();
@@ -116,7 +107,6 @@ final class ContinueApps {
                 WatchNextItem item = new WatchNextItem(c.getLong(0), title.trim(), null, pkg, label, c.getString(3), c.getString(4), 0, c.getLong(6), c.getLong(7), -1);
                 // An app may mark its place here instead: then it is something to continue.
                 item.suggested = !item.isInProgress();
-                item.clip = !c.isNull(8) && c.getInt(8) >= TvContract.PreviewPrograms.TYPE_CLIP;   // after film, series, season, episode
                 byWeight.computeIfAbsent(c.getLong(5), k -> new ArrayList<>()).add(item);
             }
             for (List<WatchNextItem> items : byWeight.values()) found.addAll(items);

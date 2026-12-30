@@ -315,7 +315,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (isDestroyed()) return;
                 continueRow.show(rows.started, continueFont);
                 suggestedRow.show(rows.suggested, continueFont);
-                if (homeCards != null) homeCards.setPool(rows.pool);
             });
         }, "ContinueRow").start();
     }
@@ -1087,7 +1086,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                if (homeCards != null) return homeCards.focusFrom(0);
+                if (homeCards != null) return homeCards.focusFrom(v);
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
@@ -2922,9 +2921,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
                 View tile = getCurrentFocus();
                 if (homeCards == null || tile == null || reordering) return focusTopBar();
-                int[] place = new int[2];
-                tile.getLocationInWindow(place);
-                return homeCards.focusFrom(place[0] + tile.getWidth() / 2f);
+                return homeCards.focusFrom(tile);
             }
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 if (dockFooter != null && !reordering && (continueRow == null || !continueRow.focusCard() && !suggestedRow.focusCard())) focusLibrary();

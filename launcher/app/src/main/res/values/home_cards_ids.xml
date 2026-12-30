@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <item name="cardWeather" type="id" />
     <item name="cardRoulette" type="id" />
     <item name="cardHoliday" type="id" />
 </resources>

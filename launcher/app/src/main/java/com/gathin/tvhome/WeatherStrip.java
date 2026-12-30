@@ -40,6 +40,8 @@ final class WeatherStrip extends View {
     private final String city, address;
     /** As the first of the three cards instead of the whole strip. */
     private final boolean card;
+    /** The card's size: 0 as one of three, 1 as the whole strip. */
+    private float open;
     private Weather weather;
     private long tried;
     private boolean fetching;
@@ -118,6 +120,19 @@ final class WeatherStrip extends View {
         }
     }
 
+    void setOpen(float open) {
+        this.open = open;
+        invalidate();
+    }
+
+    boolean wasOpen() {
+        return kept.getBoolean("open", false);
+    }
+
+    void keepOpen(boolean open) {
+        kept.edit().putBoolean("open", open).apply();
+    }
+
     /** Drawn in dp. */
     @Override protected void onDraw(Canvas canvas) {
         long now = System.currentTimeMillis();
@@ -127,11 +142,23 @@ final class WeatherStrip extends View {
         canvas.scale(density, density);
         float width = getWidth() / density;
         paint.setTextAlign(Paint.Align.LEFT);
-        if (card) {
-            drawCard(canvas, width, now, hour, zone);
+        if (!card) {
+            glass(canvas, paint, width, HEIGHT, 30);
+            drawStrip(canvas, width, now, hour, zone);
             return;
         }
-        glass(canvas, paint, width, HEIGHT, 30);
+        // One turns into the other: the card's words fade out over the first half, and the strip's in over the second.
+        float height = getHeight() / density;
+        glass(canvas, paint, width, height, HomeCards.ROUND);
+        boolean strip = open > 0.5f;
+        canvas.translate(0, (height - (strip ? HEIGHT : HomeCards.HEIGHT)) / 2);
+        int layer = canvas.saveLayerAlpha(0, 0, width, HomeCards.HEIGHT, Math.round(255 * Math.abs(2 * open - 1)));
+        if (strip) drawStrip(canvas, width, now, hour, zone);
+        else drawCard(canvas, width, now, hour, zone);
+        canvas.restoreToCount(layer);
+    }
+
+    private void drawStrip(Canvas canvas, float width, long now, int hour, ZoneId zone) {
         icon(canvas, hour, 28, 24, 44);
         String degrees = weather.degrees(now) + "°";
         text(canvas, degrees, 86, 64, 52, thin, WHITE);
@@ -160,7 +187,6 @@ final class WeatherStrip extends View {
     }
 
     private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
-        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND);
         text(canvas, city, 22, 33, 14, medium, 0xFF8FD0FF);
         text(canvas, weather.degrees(now) + "°", 20, 90, 56, thin, WHITE);
         icon(canvas, hour, width - 86, 34, 64);

@@ -6,8 +6,8 @@ package com.gathin.tvhome;
 public final class WatchNextItem {
     /** From an app's suggestions, not something half watched. */
     boolean suggested;
-    /** The app calls it a clip, a channel or music, so no film or series. */
-    boolean clip;
+    /** One word for how it feels, for the roulette's titles. */
+    String mood = "";
     public final long rowId;
     public final String title;
     public final String episodeTitle;

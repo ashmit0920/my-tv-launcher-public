@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -12,9 +13,10 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
@@ -24,8 +26,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-/** Theme key home_cards: the weather, a roulette of films and series, and the next holiday, side by side over the dock. */
-final class HomeCards extends LinearLayout {
+/**
+ * Theme key home_cards: the weather, a pick of films and series, and the next holiday, side by side over the dock. OK
+ * opens the weather to the whole width, and the other two then wait past the screen's edge for the row to scroll.
+ */
+final class HomeCards extends ViewGroup {
     interface Listener {
         void onCardFocused(View card, float radius);
         void onLeave(boolean up);
@@ -40,51 +45,117 @@ final class HomeCards extends LinearLayout {
     private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
             medium = getResources().getFont(R.font.outfit_medium);
     private final Listener listener;
+    private final WeatherStrip weather;
     private final Roulette roulette;
     private final Holiday holiday;
+    /** How far the weather is open, and how far the row has scrolled on to the other two; both 0 to 1. */
+    private float open, scroll;
+    private boolean opened;
+    private ValueAnimator animator;
 
     HomeCards(Context context, WeatherStrip weather, Listener listener) {
         super(context);
         this.listener = listener;
+        this.weather = weather;
         setClipChildren(false);
         roulette = new Roulette(context);
         holiday = new Holiday(context);
+        weather.setId(R.id.cardWeather);
         roulette.setId(R.id.cardRoulette);
         holiday.setId(R.id.cardHoliday);
         setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
-        add(weather, false);
-        add(roulette, true);
-        add(holiday, true);
+        opened = weather.wasOpen();
+        open = opened ? 1 : 0;
+        weather.setOpen(open);
+        weather.setOnClickListener(v -> {
+            opened = !opened;
+            weather.keepOpen(opened);
+            move();
+        });
+        add(weather);
+        add(roulette);
+        add(holiday);
     }
 
-    private void add(View card, boolean focusable) {
-        LayoutParams place = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1);
-        if (getChildCount() > 0) place.leftMargin = Math.round(GAP * density);
-        addView(card, place);
-        if (!focusable) return;
+    private void add(View card) {
+        addView(card);
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnFocusChangeListener((v, focused) -> {
-            if (focused) listener.onCardFocused(v, ROUND * density);
-            else post(() -> {
-                if (!hasFocus()) setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
-            });
+            if (focused) {
+                listener.onCardFocused(v, ROUND * density);
+                move();
+            } else {
+                post(() -> {
+                    if (hasFocus()) return;
+                    setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
+                    move();
+                });
+            }
         });
         card.setOnKeyListener((v, key, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+            int at = indexOfChild(v);
             switch (key) {
                 case KeyEvent.KEYCODE_DPAD_UP: listener.onLeave(true); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: listener.onLeave(false); return true;
-                case KeyEvent.KEYCODE_DPAD_LEFT: focus(roulette); return true;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: focus(holiday); return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT: if (at > 0) focus(getChildAt(at - 1)); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: if (at < 2) focus(getChildAt(at + 1)); return true;
                 default: return false;
             }
         });
     }
 
-    /** The holiday from the dock's right end, else the roulette. */
-    boolean focusFrom(float x) {
-        return focus(x > getLeft() + holiday.getLeft() ? holiday : roulette);
+    /** Brings the row to where the open weather and the focused card want it. */
+    private void move() {
+        float toOpen = opened ? 1 : 0, toScroll = opened && (roulette.isFocused() || holiday.isFocused()) ? 1 : 0;
+        if (animator != null) animator.cancel();
+        if (toOpen == open && toScroll == scroll) return;
+        float fromOpen = open, fromScroll = scroll;
+        animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            open = fromOpen + (toOpen - fromOpen) * t;
+            scroll = fromScroll + (toScroll - fromScroll) * t;
+            weather.setOpen(open);
+            place();
+            View card = getFocusedChild();
+            if (card != null && card.isFocused()) listener.onCardFocused(card, ROUND * density);   // its highlight comes along
+        });
+        animator.setInterpolator(new DecelerateInterpolator(1.6f));
+        animator.setDuration(260).start();
+    }
+
+    @Override protected void onMeasure(int width, int height) {
+        setMeasuredDimension(MeasureSpec.getSize(width), MeasureSpec.getSize(height));
+    }
+
+    @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        place();
+    }
+
+    private void place() {
+        int width = getWidth(), height = getHeight(), gap = Math.round(GAP * density), small = (width - 2 * gap) / 3;
+        if (width == 0) return;
+        int wide = Math.round(small + (width - small) * open), low = Math.round((HEIGHT - WeatherStrip.HEIGHT) / 2f * density * open);
+        int x = -Math.round(scroll * (wide + 2 * gap + 2 * small - width));
+        put(weather, x, low, wide, height - 2 * low);
+        put(roulette, x + wide + gap, 0, small, height);
+        put(holiday, x + wide + 2 * gap + small, 0, small, height);
+    }
+
+    private static void put(View card, int x, int y, int width, int height) {
+        card.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+        card.layout(x, y, x + width, y + height);
+    }
+
+    /** The card over (or under) this view; the open weather is over everything. */
+    boolean focusFrom(View from) {
+        int[] at = new int[2], mine = new int[2];
+        from.getLocationInWindow(at);
+        getLocationInWindow(mine);
+        int third = Math.max(0, Math.min(2, (at[0] + from.getWidth() / 2 - mine[0]) * 3 / Math.max(1, getWidth())));
+        return focus(opened ? weather : getChildAt(third)) || focus(roulette);
     }
 
     /** Only the remote's arrows bring the focus here: left open, Android gave it to a card before the dock was ready. */
@@ -95,10 +166,6 @@ final class HomeCards extends LinearLayout {
 
     void tick() {
         holiday.invalidate();
-    }
-
-    void setPool(List<WatchNextItem> pool) {
-        roulette.pool = pool;
     }
 
     void stop() {
@@ -147,7 +214,7 @@ final class HomeCards extends LinearLayout {
 
     // ---- the roulette ----------------------------------------------------------------------------
 
-    /** OK spins through what the TV's apps suggest and stops at one; OK again opens it, and holding OK spins again. */
+    /** OK spins through the films and series of the TV's streaming apps and stops at one; OK again opens it, and holding OK spins again. */
     private final class Roulette extends FrameLayout {
         private static final int TURNS = 22;
         private final Random random = new Random();
@@ -155,7 +222,7 @@ final class HomeCards extends LinearLayout {
         private final View words;
         private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Drawable dice = getContext().getDrawable(R.drawable.ic_dice);
-        private List<WatchNextItem> pool = new ArrayList<>();
+        private final List<List<WatchNextItem>> pool = Picks.load(getContext());
         private WatchNextItem shown, picked;
         private int turn = -1;
         private final Runnable spin = this::turn;
@@ -174,15 +241,15 @@ final class HomeCards extends LinearLayout {
                     drawWords(canvas, getWidth() / density);
                 }
             };
-            LayoutParams all = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+            FrameLayout.LayoutParams all = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
             addView(picture, all);
             View shade = new View(context);
             shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[] {0xF0000000, 0xA0000000, 0x10000000}));
             shade.setVisibility(GONE);
-            addView(shade, new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(100 * density), Gravity.BOTTOM));
-            addView(words, new LayoutParams(all));
+            addView(shade, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, Math.round(100 * density), Gravity.BOTTOM));
+            addView(words, new FrameLayout.LayoutParams(all));
             this.shade = shade;
-            setContentDescription("Movie roulette");
+            setContentDescription("Surprise me");
             setOnClickListener(v -> {
                 if (turn >= 0) return;
                 Intent open = picked == null ? null : ContinueRow.intent(getContext(), picked);
@@ -198,10 +265,7 @@ final class HomeCards extends LinearLayout {
         private final View shade;
 
         private void start() {
-            if (pool.isEmpty()) {
-                words.invalidate();
-                return;
-            }
+            if (pool.isEmpty()) return;
             picked = null;
             picture.setImageDrawable(null);
             shade.setVisibility(GONE);
@@ -210,8 +274,9 @@ final class HomeCards extends LinearLayout {
         }
 
         private void turn() {
-            WatchNextItem before = shown;
-            do shown = pool.get(random.nextInt(pool.size())); while (pool.size() > 1 && shown == before);
+            // The app first, so each has the same chance however many titles it has.
+            List<WatchNextItem> app = pool.get(random.nextInt(pool.size()));
+            shown = app.get(random.nextInt(app.size()));
             words.invalidate();
             if (++turn < TURNS) {
                 postDelayed(spin, 45 + turn * turn / 2);   // slows down like a wheel
@@ -219,7 +284,7 @@ final class HomeCards extends LinearLayout {
             }
             turn = -1;
             picked = shown;
-            setContentDescription("Movie roulette: " + picked.title + ", " + picked.applicationLabel);
+            setContentDescription("Surprise me: " + picked.title + ", " + picked.applicationLabel + ", " + picked.mood);
             shade.setVisibility(VISIBLE);
             Thumbs.into(picture, picked.pictureUri, getWidth(), getHeight(), () -> { });
         }
@@ -236,15 +301,15 @@ final class HomeCards extends LinearLayout {
             float room = width - 44;
             if (picked != null) {
                 text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);
-                text(canvas, paint, picked.applicationLabel, 22, 117, 13, regular, 0xCCFFFFFF, room);
+                text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFCDBBFF, room);
                 text(canvas, paint, "OK plays it · Hold OK to spin again", 22, 135, 12, regular, DIM, room);
                 return;
             }
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND);
-            text(canvas, paint, "Movie + Series Roulette", 22, 33, 14, medium, 0xFFB9A2FF, room);
+            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, 0xFFB9A2FF, room);
             if (turn >= 0 && shown != null) {
                 text(canvas, paint, shown.title, 22, 86, 24, regular, WHITE, room);
-                text(canvas, paint, shown.applicationLabel, 22, 108, 13, regular, DIM, room);
+                text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, DIM, room);
                 return;
             }
             canvas.save();
@@ -254,7 +319,7 @@ final class HomeCards extends LinearLayout {
             dice.draw(canvas);
             canvas.restore();
             text(canvas, paint, pool.isEmpty() ? "Nothing to pick yet" : "Can't decide?", 76, 78, 20, regular, WHITE, width - 98);
-            text(canvas, paint, pool.isEmpty() ? "Open a streaming app once first" : "Press OK and I'll pick one", 22, 120, 13, regular, DIM, room);
+            text(canvas, paint, pool.isEmpty() ? "No streaming app found" : "OK picks a film or series for you", 22, 120, 13, regular, DIM, room);
         }
     }
 }

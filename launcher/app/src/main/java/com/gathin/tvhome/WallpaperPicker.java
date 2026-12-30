@@ -7,15 +7,16 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
-import android.widget.ScrollView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
@@ -23,65 +24,71 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 
 /**
- * The Wallpaper button under the dock: a page of small photos, each a wallpaper with Home on it as the TV would show it.
- * One small copy of Home is shared by all of them. OK keeps the focused one, Back leaves the old one.
+ * The Wallpaper button under the dock: the theme's pictures in a strip along the bottom. Home itself, made smaller above
+ * it by MainActivity, shows the focused one behind its own cards and apps. OK keeps it, Back returns to the old one.
  */
 final class WallpaperPicker extends Dialog {
-    static final int WIDTH = 200;
-    private static final int HEIGHT = 112, COLUMNS = 4, GAP = 16;
+    interface Listener {
+        void onPreview(File picture);
+
+        /** The picture to keep; null to change through all of them as the theme says. */
+        void onChosen(File picture);
+
+        /** Closed, whatever was chosen. */
+        void onClosed(boolean chosen);
+    }
+
+    private static final int WIDTH = 144, HEIGHT = 81;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
-    /** The picture to keep; null to change through all of them as the theme says. */
-    private final Consumer<File> chosen;
+    private final Listener listener;
     private final float density;
     private final TextView name;
-    private final Bitmap home;
+    private Runnable waiting;
+    private boolean chosen;
 
     /** @param current the picked picture's file name, or null while they change by themselves */
-    WallpaperPicker(Context context, List<File> pictures, String current, Bitmap home, Consumer<File> chosen) {
+    WallpaperPicker(Context context, List<File> pictures, String current, Listener listener) {
         super(context, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
-        this.chosen = chosen;
-        this.home = home;
+        this.listener = listener;
         density = context.getResources().getDisplayMetrics().density;
         FrameLayout page = new FrameLayout(context);
-        page.setBackgroundColor(0xFF090B13);
-        TextView title = label(context, 32, R.font.outfit_light, Color.WHITE);
-        title.setText(R.string.wallpaper_button);
-        page.addView(title, place(56, 34, Gravity.START));
-        name = label(context, 17, R.font.outfit_medium, Color.WHITE);
-        page.addView(name, place(56, 36, Gravity.END));
-        TextView hint = label(context, 13, R.font.outfit_regular, 0x99FFFFFF);
+        name = label(context, 19, R.font.outfit_medium, Color.WHITE);
+        page.addView(name, place(56, 402, Gravity.START));
+        TextView hint = label(context, 13, R.font.outfit_regular, 0xB3FFFFFF);
         hint.setText(R.string.wallpaper_hint);
-        page.addView(hint, place(56, 60, Gravity.END));
+        page.addView(hint, place(56, 407, Gravity.END));
 
-        GridLayout photos = new GridLayout(context);
-        photos.setColumnCount(COLUMNS);
-        photos.setPadding(0, dp(8), 0, dp(30));
+        LinearLayout strip = new LinearLayout(context);
+        strip.setPadding(dp(50), dp(6), dp(50), dp(6));
         Map<String, String> captions = WallpaperCaptions.read(pictures.get(0).getParentFile());
         View first = null;
-        for (int i = 0; i <= pictures.size(); i++) {   // the last one: all of them in turn
-            File picture = i == pictures.size() ? null : pictures.get(i);
-            if (picture == null && pictures.size() < 2) break;
+        for (int i = pictures.size() > 1 ? -1 : 0; i < pictures.size(); i++) {
+            File picture = i < 0 ? null : pictures.get(i);
             boolean now = picture == null ? current == null : picture.getName().equals(current);
-            String words = picture == null ? context.getString(R.string.wallpaper_auto)
+            String title = picture == null ? context.getString(R.string.wallpaper_auto)
                     : captions.containsKey(picture.getName()) ? captions.get(picture.getName()) : picture.getName().replaceFirst("\\.[^.]*$", "");
-            View card = card(context, picture, words, now);
-            photos.addView(card);
+            View card = card(context, picture, title, now);
+            strip.addView(card);
             if (now || first == null) first = card;
         }
-        ScrollView scroll = new ScrollView(context);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(photos, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
-        FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        low.topMargin = dp(94);
+        HorizontalScrollView scroll = new HorizontalScrollView(context);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(strip);
+        FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        low.topMargin = dp(432);
         page.addView(scroll, low);
         setContentView(page);
         View start = first;
         setOnShowListener(d -> start.requestFocus());
-        setOnDismissListener(d -> decoder.shutdownNow());
+        setOnDismissListener(d -> {
+            if (waiting != null) handler.removeCallbacks(waiting);
+            decoder.shutdownNow();
+            listener.onClosed(chosen);
+        });
     }
 
     private View card(Context context, File picture, String title, boolean now) {
@@ -103,12 +110,6 @@ final class WallpaperPicker extends Dialog {
             ImageView image = new ImageView(context);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             card.addView(image);
-            if (home != null) {
-                ImageView over = new ImageView(context);
-                over.setImageBitmap(home);
-                over.setScaleType(ImageView.ScaleType.FIT_XY);
-                card.addView(over);
-            }
             decoder.execute(() -> {
                 Bitmap small = small(picture);
                 if (small != null) handler.post(() -> image.setImageBitmap(small));
@@ -116,7 +117,7 @@ final class WallpaperPicker extends Dialog {
         }
         if (now) {   // the one in use
             View dot = new View(context);
-            dot.setBackground(oval(0xFF34C759));
+            dot.setBackground(new LayerDrawable(new Drawable[] {oval(0xFF34C759)}));
             FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(dp(13), dp(13), Gravity.TOP | Gravity.END);
             corner.topMargin = dp(8);
             corner.setMarginEnd(dp(8));
@@ -124,17 +125,22 @@ final class WallpaperPicker extends Dialog {
         }
         card.setOnFocusChangeListener((v, focused) -> {
             card.setForeground(focused ? plate(0, 0xFFFFFFFF, 3) : null);
-            card.animate().scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f).setDuration(120).start();
-            if (focused) name.setText(title);
+            if (!focused) return;
+            name.setText(title);
+            // The focused one stays in the middle, so there is always a next one to see.
+            HorizontalScrollView scroll = (HorizontalScrollView) card.getParent().getParent();
+            scroll.post(() -> scroll.smoothScrollTo(card.getLeft() - (scroll.getWidth() - card.getWidth()) / 2, 0));
+            if (waiting != null) handler.removeCallbacks(waiting);
+            // Held-down arrows run past the pictures without loading each at full size.
+            if (picture != null) handler.postDelayed(waiting = () -> listener.onPreview(picture), 160);
         });
         card.setOnClickListener(v -> {
+            chosen = true;
+            listener.onChosen(picture);
             dismiss();
-            chosen.accept(picture);
         });
-        GridLayout.LayoutParams size = new GridLayout.LayoutParams();
-        size.width = dp(WIDTH);
-        size.height = dp(HEIGHT);
-        size.setMargins(dp(GAP / 2), dp(GAP / 2), dp(GAP / 2), dp(GAP / 2));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(WIDTH), dp(HEIGHT));
+        size.setMargins(dp(6), 0, dp(6), 0);
         card.setLayoutParams(size);
         return card;
     }

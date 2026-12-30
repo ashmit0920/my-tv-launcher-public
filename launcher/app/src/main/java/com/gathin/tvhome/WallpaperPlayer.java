@@ -161,44 +161,45 @@ final class WallpaperPlayer {
         return WallpaperMood.select(files, moods, WallpaperMood.timeOfDay(now.getHour() * 60 + now.getMinute(), sun[0], sun[1]));
     }
 
-    /** Shows this picture and stays with it (WallpaperPicker). */
-    void keep(File picture) {
-        if (closed) return;
+    /** While pictures are tried out (WallpaperPicker) the rotation waits. */
+    private boolean trying;
+    private volatile int tried;
+
+    /** Shows this picture without keeping it. */
+    void tryOut(File picture) {
+        trying = true;
+        load(picture);
+    }
+
+    /** Ends the trying out: keeps this picture, or with null goes back to the one from before. */
+    void settle(File picture) {
+        if (!trying && picture == null) return;
+        trying = false;
+        if (picture == null) {
+            File before = WallpaperRotation.find(files, displayed);
+            if (before != null) load(before);
+            return;
+        }
         files.clear();
         files.add(picture);
         displayed = picture.getName();
         preferences.edit().putString("collection", collectionKey(files)).putString("image", displayed)
                 .putLong("changed", System.currentTimeMillis()).apply();
+        load(picture);
+    }
+
+    private void load(File picture) {
+        int turn = ++tried;
         decoder.execute(() -> {
+            if (turn != tried) return;   // already on to another
             Bitmap bitmap = decode(picture);
             root.post(() -> {
-                if (closed || bitmap == null || !picture.getName().equals(displayed)) return;
+                if (closed || turn != tried || bitmap == null) return;
                 if (image.getParent() == null) root.addView(image, 0, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 show(bitmap);
             });
         });
-    }
-
-    /** Home without its wallpaper, small, to lay over other pictures; null when it cannot be drawn that way. */
-    Bitmap homeWithoutPicture(int width) {
-        int shown = image.getVisibility();
-        android.graphics.drawable.Drawable plain = root.getBackground();
-        try {
-            Bitmap copy = Bitmap.createBitmap(width, Math.round(width * (float) root.getHeight() / root.getWidth()), Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(copy);
-            canvas.scale((float) width / root.getWidth(), (float) width / root.getWidth());
-            image.setVisibility(View.INVISIBLE);
-            root.setBackground(null);
-            root.draw(canvas);
-            return copy;
-        } catch (RuntimeException | OutOfMemoryError notDrawable) {
-            Log.w("TvHome.Wallpaper", "No copy of Home for the previews", notDrawable);
-            return null;
-        } finally {
-            image.setVisibility(shown);
-            root.setBackground(plain);
-        }
     }
 
     void close() {
@@ -208,7 +209,7 @@ final class WallpaperPlayer {
     }
 
     void update() {
-        if (!active || closed || loading || files.isEmpty()) return;
+        if (!active || closed || loading || trying || files.isEmpty()) return;
         // Before network time arrives a TV without a clock battery reads 1970: changing now would flip the picture
         // at boot and again once the clock is set. The picture from showFirst stays until the time is real.
         if (!WallpaperRotation.clockSet(System.currentTimeMillis()) && !displayed.isEmpty()) return;

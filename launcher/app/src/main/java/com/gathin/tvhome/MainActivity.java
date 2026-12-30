@@ -3294,7 +3294,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
-    /** The theme's pictures, each as Home would look on it. */
+    /** Home, as it is every day, drawn smaller with the wallpapers under it; it wears the focused one. */
     private void showWallpapers() {
         File dir = Config.dir(this);
         List<File> pictures = dir == null ? new ArrayList<>() : WallpaperRotation.images(new File(dir, "wallpapers"));
@@ -3302,23 +3302,54 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             Toast.makeText(this, R.string.wallpaper_none, Toast.LENGTH_SHORT).show();
             return;
         }
-        // Back to the everyday Home first: that is the one in the previews.
         if (adapter.appCount() > 0) focusTile(Math.min(lastFocused, adapter.appCount() - 1));
         SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         root.postDelayed(() -> {
             if (isFinishing() || !hasWindowFocus()) return;
+            shrinkHome(true);
             calendar = new WallpaperPicker(this, pictures, choices.getString(Config.WALLPAPER_CHOICE_KEY, null),
-                    wallpaperPlayer.homeWithoutPicture(Math.round(WallpaperPicker.WIDTH * density)), picture -> {
-                if (picture != null) {
-                    choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, picture.getName()).apply();
-                    wallpaperPlayer.keep(picture);
-                } else {
-                    choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).commit();
-                    recreate();   // the whole collection again, and its rotation
+                    new WallpaperPicker.Listener() {
+                @Override public void onPreview(File picture) {
+                    wallpaperPlayer.tryOut(picture);
+                }
+
+                @Override public void onChosen(File picture) {
+                    if (picture != null) {
+                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, picture.getName()).apply();
+                        wallpaperPlayer.settle(picture);
+                    } else {
+                        choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).commit();
+                    }
+                }
+
+                @Override public void onClosed(boolean chosen) {
+                    if (chosen && !choices.contains(Config.WALLPAPER_CHOICE_KEY)) {
+                        recreate();   // the whole collection again, and its rotation
+                        return;
+                    }
+                    if (!chosen) wallpaperPlayer.settle(null);
+                    shrinkHome(false);
                 }
             });
             calendar.show();
-        }, animations ? 480 : 0);
+        }, animations ? 260 : 0);
+    }
+
+    private void shrinkHome(boolean small) {
+        float scale = small ? 0.69f : 1f;
+        ((View) root.getParent()).setBackgroundColor(small ? 0xFF07090F : Color.TRANSPARENT);
+        root.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 26 * density);
+            }
+        });
+        root.setClipToOutline(true);
+        root.setPivotX(root.getWidth() / 2f);
+        root.setPivotY(0f);
+        root.animate().scaleX(scale).scaleY(scale).translationY(small ? 16 * density : 0f).setDuration(animations ? 260 : 0)
+                .withEndAction(() -> {
+                    if (!small) root.setClipToOutline(false);
+                }).start();
     }
 
     @Override public void onLibraryUp() {

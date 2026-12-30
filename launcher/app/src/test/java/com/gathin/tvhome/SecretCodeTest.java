@@ -17,11 +17,11 @@ public class SecretCodeTest {
         return hits;
     }
 
-    @Test public void theCode() { assertEquals(1, hits(300, U, U, D, D, L, R, L, R)); }
-    @Test public void extraUpFirst() { assertEquals(1, hits(300, U, U, U, D, D, L, R, L, R)); }
-    @Test public void afterOtherKeys() { assertEquals(1, hits(300, R, R, U, L, U, U, D, D, L, R, L, R)); }
-    @Test public void tooSlow() { assertEquals(0, hits(2500, U, U, D, D, L, R, L, R)); }
-    @Test public void wrong() { assertEquals(0, hits(300, U, U, D, D, L, R, R, L)); }
+    @Test public void theCode() { assertEquals(1, hits(300, U, U, D, D, R, R, L, L)); }
+    @Test public void extraUpFirst() { assertEquals(1, hits(300, U, U, U, D, D, R, R, L, L)); }
+    @Test public void afterOtherKeys() { assertEquals(1, hits(300, R, R, U, L, U, U, D, D, R, R, L, L)); }
+    @Test public void tooSlow() { assertEquals(0, hits(2500, U, U, D, D, R, R, L, L)); }
+    @Test public void wrong() { assertEquals(0, hits(300, U, U, D, D, L, R, L, R)); }
 
     @Test public void politeOneTimeInThree() {
         int polite = 0;

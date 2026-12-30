@@ -1626,7 +1626,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final Runnable secretRise = this::riseAgain;
     private final Runnable secretEnd = () -> endSecret(true);
 
-    /** Up Up Down Down Left Right Left Right: the tiles, the top buttons and the clock fall off the screen. */
+    /** Up Up Down Down Right Right Left Left: the tiles, the top buttons, the clock and the date fall off the screen. */
     private void dropEverything() {
         gravityOff = true;
         showDockFooter(false);   // back to the bottom, so the tiles fall off the screen and not off the raised dock
@@ -1640,7 +1640,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ViewGroup bar = findViewById(R.id.topButtons);
         for (int i = 0; i < bar.getChildCount(); i++) if (bar.getChildAt(i).getVisibility() == View.VISIBLE) fallen.add(bar.getChildAt(i));
         TextView clock = findViewById(R.id.clock);
-        fallen.add(clock);
+        for (int id : new int[] {R.id.clock, R.id.ampm, R.id.clockDivider, R.id.date}) {
+            View view = findViewById(id);
+            if (view.getVisibility() != View.VISIBLE) continue;
+            fallen.add(view);
+            // Their rows would cut them off as soon as they leave them.
+            for (View p = (View) view.getParent(); p != root; p = (View) p.getParent()) {
+                ((ViewGroup) p).setClipChildren(false);
+                ((ViewGroup) p).setClipToPadding(false);
+            }
+        }
         java.util.Random random = new java.util.Random();
         for (int i = 0; i < fallen.size(); i++) {
             fallen.get(i).animate().cancel();

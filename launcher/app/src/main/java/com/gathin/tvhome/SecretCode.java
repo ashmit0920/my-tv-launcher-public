@@ -2,11 +2,11 @@ package com.gathin.tvhome;
 
 import android.view.KeyEvent;
 
-/** Up Up Down Down Left Right Left Right, with no pause longer than two seconds. */
+/** Up Up Down Down Right Right Left Left, with no pause longer than two seconds. */
 final class SecretCode {
     private static final int[] CODE = {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT};
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_LEFT};
     private static final long GAP_MS = 2000;
 
     private int at;

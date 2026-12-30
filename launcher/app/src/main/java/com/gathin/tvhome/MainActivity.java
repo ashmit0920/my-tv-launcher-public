@@ -889,7 +889,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             stretchX = stretchSpring(true);
             stretchY = stretchSpring(false);
             for (SpringAnimation s : new SpringAnimation[]{springX, springY}) {
-                s.setSpring(new SpringForce().setStiffness(1300f).setDampingRatio(0.92f));
+                s.setSpring(new SpringForce().setStiffness(2200f).setDampingRatio(1f));
                 SpringAnimation stretch = s == springX ? stretchX : stretchY;
                 s.addUpdateListener((a, value, velocity) -> {
                     if (glassShown) stretch.animateToFinalPosition(LiquidGlass.stretch(velocity / density));
@@ -1532,7 +1532,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Rect r = tileRect;
         r.set(0, 0, pill.getWidth(), pill.getHeight());
         root.offsetDescendantRectToMyCoords(pill, r);
-        float grow = 5f * density, pad = 6f * density;
+        float grow = 1.5f * density, pad = 6f * density;
+        glass.setButton(true);
         int w = Math.round(r.width() + 2 * (grow + pad)), h = Math.round(r.height() + 2 * (grow + pad));
         resizeGlass(w, h, travel);
         glass.setRadius(r.height() / 2f + grow);
@@ -1587,7 +1588,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         }
                     });
                     morphSpring.setMinimumVisibleChange(0.002f);
-                    morphSpring.setSpring(new SpringForce(0f).setStiffness(1300f).setDampingRatio(1f));
+                    morphSpring.setSpring(new SpringForce(0f).setStiffness(2200f).setDampingRatio(1f));
                 }
                 morphSpring.cancel();
                 morphSpring.setStartValue(1f);
@@ -2176,6 +2177,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         showDockFooter(false);
         if (glassPill != null) settlePill(glassPill);
         glassPill = null;
+        glass.setButton(false);
         lastFocused = position;
         lastFocusedKey = adapter.keyAt(position);
         // Focus restored before the first layout (cold start): the tile has no size yet, and the glass

@@ -69,6 +69,16 @@ public class GlassView extends View {
         invalidate();
     }
 
+    /** On a round button: one clean ring and an even, brighter glass; no glow and no sheen line across the icon. */
+    private boolean button;
+    private LinearGradient buttonFill;
+
+    void setButton(boolean on) {
+        if (button == on) return;
+        button = on;
+        invalidate();
+    }
+
     void setRadius(float px) {
         radius = px;
         invalidate();
@@ -78,6 +88,7 @@ public class GlassView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         fill.setShader(new LinearGradient(0, 0, 0, h, 0x3DFFFFFF, 0x12FFFFFF, Shader.TileMode.CLAMP));
+        buttonFill = new LinearGradient(0, 0, 0, h, 0x80FFFFFF, 0x4DFFFFFF, Shader.TileMode.CLAMP);
         specular.setShader(new LinearGradient(0, 0, 0, h * 0.45f, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
     }
 
@@ -85,6 +96,15 @@ public class GlassView extends View {
     protected void onDraw(Canvas canvas) {
         float inset = 6f * density;   // room for the glow
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
+
+        if (button) {
+            Shader tile = fill.getShader();
+            fill.setShader(buttonFill);
+            canvas.drawRoundRect(rect, radius, radius, fill);
+            fill.setShader(tile);
+            canvas.drawRoundRect(rect, radius, radius, rim);
+            return;
+        }
 
         // Outer glow: thin rings across the inset, each a little fainter, so it fades out smoothly. Three wide
         // strokes left visible bands once the glow took an app's colour at a stronger alpha. The hardware layer

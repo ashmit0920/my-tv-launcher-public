@@ -1815,8 +1815,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ViewGroup bar = findViewById(R.id.topButtons);
         for (int i = 0; i < bar.getChildCount(); i++) if (bar.getChildAt(i).getVisibility() == View.VISIBLE) fallen.add(bar.getChildAt(i));
         TextView clock = findViewById(R.id.clock);
-        for (int id : new int[] {R.id.clock, R.id.ampm, R.id.clockDivider, R.id.date, R.id.greeting}) {
-            View view = findViewById(id);
+        List<View> header = new ArrayList<>();
+        for (int id : new int[] {R.id.clock, R.id.ampm, R.id.clockDivider}) header.add(findViewById(id));
+        ViewGroup week = findViewById(R.id.weekRow);
+        for (int i = 0; week != null && i < week.getChildCount(); i++) header.add(week.getChildAt(i));
+        header.add(findViewById(R.id.date));
+        header.add(findViewById(R.id.greeting));
+        for (View view : header) {
             if (view.getVisibility() != View.VISIBLE) continue;
             fallen.add(view);
             // Their rows would cut them off as soon as they leave them.
@@ -3315,6 +3320,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void updateGreeting() {
+        LinearLayout week = findViewById(R.id.weekRow);
+        if (week != null) WeekRow.show(week, LocalDate.now().getDayOfWeek(), greeting.getTypeface());   // null in the Hebrew layout
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         int res;
         // Locale-specific day parts (app language on Android 13+).

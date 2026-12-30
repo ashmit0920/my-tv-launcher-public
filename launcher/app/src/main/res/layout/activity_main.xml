@@ -255,7 +255,7 @@
                     <View
                         android:id="@+id/clockDivider"
                         android:layout_width="1dp"
-                        android:layout_height="26dp"
+                        android:layout_height="42dp"
                         android:layout_gravity="bottom"
                         android:layout_marginStart="16dp"
                         android:layout_marginEnd="16dp"
@@ -285,6 +285,14 @@
                             android:includeFontPadding="false"
                             android:visibility="gone" />
 
+                        <!-- S M T W T F S, today in green (WeekRow). -->
+                        <LinearLayout
+                            android:id="@+id/weekRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="6dp"
+                            android:orientation="horizontal" />
+
                         <TextClock
                             android:id="@+id/date"
                             android:gravity="left"
@@ -294,13 +302,13 @@
                             android:maxLines="2"
                             android:lineSpacingExtra="6dp"
                             android:ellipsize="end"
-                            android:format12Hour="@string/date_format_home"
-                            android:format24Hour="@string/date_format_home"
+                            android:format12Hour="d MMMM, yyyy"
+                            android:format24Hour="d MMMM, yyyy"
                             android:textColor="#A6FFFFFF"
-                            android:textSize="14sp"
+                            android:textSize="16sp"
                             android:fontFamily="@string/font_regular"
-                            android:letterSpacing="0.14"
-                            android:textAllCaps="true" />
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0.03" />
 
                         <!-- Lunar date ("Lunar 13/9 · Year of the Horse"), shown when lunar_date is on. -->
                         <TextView

@@ -1,0 +1,3 @@
+# Copy to birthdays.txt (git ignores it) and push it beside config.json on the TV. Day-month, then the name.
+15-01 First Friend
+28-08 Second Friend

@@ -115,6 +115,7 @@
     <string name="calendar_year_hint">Arrows pick a month  ·  OK opens it  ·  Back closes</string>
     <string name="calendar_month_hint">Arrows pick a day  ·  OK shows the year</string>
     <string name="calendar_today">Today</string>
+    <string name="calendar_birthday">Birthday</string>
     <string name="calendar_holiday">Holiday</string>
     <string name="calendar_moon">Depends on the moon, may shift by a day</string>
     <string name="library_empty">No launchable apps found</string>

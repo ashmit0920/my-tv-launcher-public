@@ -192,6 +192,7 @@ final class HomeCards extends ViewGroup {
 
         Holiday(Context context) {
             super(context);
+            Birthdays.load(Config.dir(context));
             setOnClickListener(v -> listener.onCalendar());
         }
 
@@ -199,8 +200,9 @@ final class HomeCards extends ViewGroup {
             canvas.scale(density, density);
             float width = getWidth() / density, room = width - 44;
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, ORANGE, isFocused());
-            LocalDate today = LocalDate.now(), next = Holidays.next(today);
-            text(canvas, paint, "Next Holiday", 22, 33, 14, medium, isFocused() ? GlassView.lift(ORANGE, 0.6f) : ORANGE, room);
+            LocalDate today = LocalDate.now(), next = Birthdays.nextEvent(today);
+            String title = next != null && Birthdays.on(next) != null ? "Next Birthday" : "Next Holiday";
+            text(canvas, paint, title, 22, 33, 14, medium, isFocused() ? GlassView.lift(ORANGE, 0.6f) : ORANGE, room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
                 return;
@@ -209,11 +211,11 @@ final class HomeCards extends ViewGroup {
             String big = days == 0 ? "Today" : Long.toString(days);
             text(canvas, paint, big, 20, 90, 56, thin, WHITE, room);
             if (days > 0) text(canvas, paint, days == 1 ? "day to go" : "days to go", 20 + paint.measureText(big) + 12, 90, 16, regular, DIM, room);
-            String name = Holidays.on(next).replace("*", "");
+            String name = Birthdays.event(next).replace("*", "");
             text(canvas, paint, name, 22, 114, 15, medium, WHITE, room);
             text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
                     + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, DIM, room);
-            setContentDescription("Next holiday: " + name + ", " + next);
+            setContentDescription(title + ": " + name + ", " + next);
         }
     }
 

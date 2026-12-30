@@ -33,6 +33,13 @@ public class CalendarViewTest {
         assertNull(Holidays.next(LocalDate.of(2027, 12, 26)));
     }
 
+    @Test public void birthdays() {
+        java.util.Map<java.time.MonthDay, String> days = Birthdays.parse("# a comment\n24-03 Asha\r\n9/7 Ravi Kumar\n09-07 Bo\n31-02 Nobody\n\n");
+        assertEquals(2, days.size());
+        assertEquals("Asha's Birthday", days.get(java.time.MonthDay.of(3, 24)));
+        assertEquals("Ravi Kumar's Birthday, Bo's Birthday", days.get(java.time.MonthDay.of(7, 9)));
+    }
+
     @Test public void holidays() {
         assertEquals("Diwali", Holidays.on(LocalDate.of(2027, 10, 29)));
         assertEquals("Republic Day", Holidays.on(LocalDate.of(2027, 1, 26)));

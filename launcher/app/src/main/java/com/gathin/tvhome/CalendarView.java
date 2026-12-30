@@ -37,6 +37,7 @@ import java.util.function.Consumer;
 final class CalendarView extends View {
     private static final int GREEN = 0xFF34C759, WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
     private static final int HOLIDAY = 0xFFFFA63D, HOLIDAY_WORDS = 0xFFFFC57D;
+    private static final int BIRTHDAY = 0xFFFF6FB5, BIRTHDAY_WORDS = 0xFFFFB3D8;
     /** Where the large day's panel ends and its month begins. */
     private static final float PANEL = 358;
     /** The page's size on the screen: its card, 924 by 516 of 960 by 540, then covers 60 percent of it. */
@@ -81,6 +82,7 @@ final class CalendarView extends View {
 
     /** Copies Home small and opens over it blurred; without a copy the glass lies on plain dark. */
     static void open(Activity activity, Consumer<Dialog> opened) {
+        Birthdays.load(Config.dir(activity));
         Bitmap copy = Bitmap.createBitmap(BLUR_WIDTH, BLUR_HEIGHT, Bitmap.Config.ARGB_8888);
         try {
             PixelCopy.request(activity.getWindow(), copy, result -> {
@@ -158,7 +160,7 @@ final class CalendarView extends View {
 
     private void describe() {
         String words = name(YearMonth.from(at)) + " " + at.getYear();
-        setContentDescription(month ? at.getDayOfMonth() + " " + words + (Holidays.on(at) == null ? "" : ". " + Holidays.on(at)) : words);
+        setContentDescription(month ? at.getDayOfMonth() + " " + words + (Birthdays.event(at) == null ? "" : ". " + Birthdays.event(at)) : words);
     }
 
     private String name(YearMonth m) {
@@ -235,13 +237,13 @@ final class CalendarView extends View {
             for (int number = 1, place = lead(m); number <= m.lengthOfMonth(); number++, place++) {
                 LocalDate day = m.atDay(number);
                 float cx = left + 10 + (place % 7 + 0.5f) * 28, line = top + 42 + place / 7 * 17.4f;
-                boolean now = day.equals(today), holiday = Holidays.on(day) != null;
+                boolean now = day.equals(today), holiday = Holidays.on(day) != null, birthday = Birthdays.on(day) != null;
                 if (now) {
                     paint.setColor(GREEN);
                     canvas.drawCircle(cx, line - 4.4f, 10, paint);
                 }
-                text(canvas, String.valueOf(number), cx, line, 12.5f, now || holiday ? medium : regular,
-                        now ? 0xFF04210C : holiday ? HOLIDAY : 0xD9FFFFFF);
+                text(canvas, String.valueOf(number), cx, line, 12.5f, now || holiday || birthday ? medium : regular,
+                        now ? 0xFF04210C : birthday ? BIRTHDAY : holiday ? HOLIDAY : 0xD9FFFFFF);
             }
         }
         hint(canvas, R.string.calendar_year_hint);
@@ -260,9 +262,9 @@ final class CalendarView extends View {
         for (int number = 1, place = lead(m); number <= m.lengthOfMonth(); number++, place++) {
             LocalDate day = m.atDay(number);
             float cx = left + (place % 7 + 0.5f) * w, line = 156 + place / 7 * h, cy = line - size * 0.35f;
-            boolean now = day.equals(today), holiday = Holidays.on(day) != null;
-            if (now || holiday) {
-                paint.setColor(now ? GREEN : 0x38000000 | HOLIDAY & 0xFFFFFF);
+            boolean now = day.equals(today), holiday = Holidays.on(day) != null, birthday = Birthdays.on(day) != null;
+            if (now || holiday || birthday) {
+                paint.setColor(now ? GREEN : birthday ? 0x4D000000 | BIRTHDAY & 0xFFFFFF : 0x38000000 | HOLIDAY & 0xFFFFFF);
                 canvas.drawCircle(cx, cy, 25, paint);
             }
             if (day.equals(at)) {
@@ -271,21 +273,22 @@ final class CalendarView extends View {
                 paint.setStyle(Paint.Style.FILL);
             }
             text(canvas, String.valueOf(number), cx, line, size, now ? medium : regular,
-                    now ? 0xFF04210C : holiday ? HOLIDAY_WORDS : WHITE);
+                    now ? 0xFF04210C : birthday ? BIRTHDAY_WORDS : holiday ? HOLIDAY_WORDS : WHITE);
         }
         hint(canvas, R.string.calendar_month_hint);
     }
 
-    /** The picked day, large, on the card's left side: green for today, orange for a holiday, blue for the others. */
+    /** The picked day, large, on the card's left side: green for today, pink for a birthday, orange for a holiday, blue for the others. */
     private void drawDay(Canvas canvas, YearMonth m) {
-        String holiday = Holidays.on(at);
+        String event = Birthdays.event(at);
+        boolean birthday = Birthdays.on(at) != null;
         boolean now = at.equals(today);
         canvas.save();
         canvas.clipRect(18, 12, PANEL, 528);
         box.set(18, 12, 942, 528);
         paint.setColor(WHITE);
-        paint.setShader(new LinearGradient(18, 12, 150, 528, now ? 0xFF1F9D4D : holiday != null ? 0xFFC9731A : 0xFF2C6CB0,
-                now ? 0xFF0B4A33 : holiday != null ? 0xFF5E2B0C : 0xFF142B57, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(18, 12, 150, 528, now ? 0xFF1F9D4D : birthday ? 0xFFC93384 : event != null ? 0xFFC9731A : 0xFF2C6CB0,
+                now ? 0xFF0B4A33 : birthday ? 0xFF4E1040 : event != null ? 0xFF5E2B0C : 0xFF142B57, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setShader(null);
         canvas.restore();
@@ -295,15 +298,17 @@ final class CalendarView extends View {
         paint.setLetterSpacing(0);
         words(canvas, name(m) + " " + at.getYear(), 54, 316, 27, light, WHITE);
 
-        LocalDate next = holiday != null ? at : Holidays.next(at);
+        LocalDate next = event != null ? at : Birthdays.nextEvent(at);
         if (next == null) return;
-        String title = Holidays.on(next);
+        String title = Birthdays.event(next);
+        boolean party = Birthdays.on(next) != null;
+        String label = event != null ? (party ? "Birthday" : "Holiday") : party ? "Next birthday" : "Next holiday";
         long days = ChronoUnit.DAYS.between(at, next);
         String under = title.contains("*") ? getResources().getString(R.string.calendar_moon)
                 : days > 0 ? (days == 1 ? "in 1 day" : "in " + days + " days") : now ? "Today" : "";
         List<String> lines = wrap(title.replace("*", ""), 272, 22);
         float line = (under.isEmpty() ? 492 : 468) - (lines.size() - 1) * 27;
-        words(canvas, holiday != null ? "Holiday" : "Next holiday", 54, line - 28, 15, regular, 0xC8FFFFFF);
+        words(canvas, label, 54, line - 28, 15, regular, 0xC8FFFFFF);
         for (int i = 0; i < lines.size(); i++) words(canvas, lines.get(i), 54, line + i * 27, 22, medium, WHITE);
         if (!under.isEmpty()) words(canvas, under, 54, 494, title.contains("*") ? 12 : 16, regular, 0xD9FFFFFF);
     }
@@ -329,9 +334,9 @@ final class CalendarView extends View {
 
     /** What the colours mean, ending at {@code right}. */
     private void legend(Canvas canvas, float line, float right) {
-        int[] colors = {HOLIDAY, GREEN};
-        int[] names = {R.string.calendar_holiday, R.string.calendar_today};
-        for (int i = 1; i >= 0; i--) {
+        int[] colors = {BIRTHDAY, HOLIDAY, GREEN};
+        int[] names = {R.string.calendar_birthday, R.string.calendar_holiday, R.string.calendar_today};
+        for (int i = 2; i >= (Birthdays.any() ? 0 : 1); i--) {
             String word = getResources().getString(names[i]);
             paint.setTypeface(regular);
             paint.setTextSize(14);

@@ -856,12 +856,15 @@ final class Config {
         return file != null && file.isFile() ? file.length() + "@" + file.lastModified() : "absent";
     }
 
-    private static String revisionToken(File file) {
+    static String revisionToken(File file) {
         if (file == null || !file.isFile() || file.length() > 64) return "absent";
         try (InputStream in = new FileInputStream(file)) {
             byte[] bytes = new byte[(int) file.length()];
             int n = in.read(bytes);
-            return n > 0 ? new String(bytes, 0, n, StandardCharsets.US_ASCII) : "absent";
+            // Trimmed: a line break at the end does not come back from the saved preferences as it went in (Android
+            // indents the closing tag after it), so every start looked like a new theme and dropped the TV's choices.
+            String token = n > 0 ? new String(bytes, 0, n, StandardCharsets.US_ASCII).trim() : "";
+            return token.isEmpty() ? "absent" : token;
         } catch (Exception ignored) {
             return "absent";
         }

@@ -273,6 +273,34 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ContinueRow continueRow;
     private Typeface continueFont;
 
+    /** The dock's glass bubble, travelling on to a Continue Watching card. */
+    private void glassOnCard(View card, float radius) {
+        if (card.getWidth() == 0) return;
+        Rect r = tileRect;
+        r.set(0, 0, card.getWidth(), card.getHeight());
+        root.offsetDescendantRectToMyCoords(card, r);
+        float grow = 3f * density, pad = 6f * density;   // pad matches GlassView's glow inset
+        int w = Math.round(r.width() + 2 * (grow + pad)), h = Math.round(r.height() + 2 * (grow + pad));
+        resizeGlass(w, h, true);
+        glass.setRadius(radius + grow);
+        glassCardW = -1;   // the next dock tile fits the glass afresh
+        float x = r.exactCenterX() - w / 2f, y = r.exactCenterY() - h / 2f;
+        glassTargetX = x;
+        glassTargetY = y;
+        if (glassShown && animations) {
+            springX.animateToFinalPosition(x - glassScrollShiftX);
+            springY.animateToFinalPosition(y - glassScrollShift);
+        } else {
+            springX.cancel();
+            springY.cancel();
+            glass.setTranslationX(x);
+            glass.setTranslationY(y);
+            glass.animate().cancel();
+            glass.setAlpha(1f);
+            glassShown = true;
+        }
+    }
+
     private void loadContinueRow() {
         if (continueRow == null || checkSelfPermission("android.permission.READ_TV_LISTINGS") != PackageManager.PERMISSION_GRANTED) return;
         Context app = getApplicationContext();
@@ -770,8 +798,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (Config.continueRow) {
                 continueFont = ((TextView) findViewById(R.id.greeting)).getTypeface();
                 continueRow = new ContinueRow(this, continueFont, new ContinueRow.Listener() {
-                    @Override public void onCardFocused() {
-                        onLibraryFocused();
+                    @Override public void onCardFocused(View card, float radius) {
+                        showDockFooter(true);
+                        libraryFocusPending = false;
+                        hideHero();
+                        glassOnCard(card, radius);
                     }
 
                     @Override public void onLeave(boolean up) {
@@ -1532,7 +1563,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Hides the glass when focus leaves the tiles (added in onCreate, removed in onDestroy). */
     private final ViewTreeObserver.OnGlobalFocusChangeListener glassFocusListener = (oldF, newF) -> {
         boolean onTile = newF != null && newF.getId() == R.id.card;
-        if (!onTile) hideGlass();
+        if (!onTile && (this.continueRow == null || !this.continueRow.owns(newF))) hideGlass();
     };
 
     /** What the glass was, as a multiple of what it is now: it changes size on the way instead of jumping to it. */

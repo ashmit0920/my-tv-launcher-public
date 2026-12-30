@@ -25,7 +25,7 @@ import java.util.List;
 /** Theme key continue_row: what the TV's apps say is half watched, as a row of cards under the scrolling dock. */
 final class ContinueRow extends LinearLayout {
     interface Listener {
-        void onCardFocused();
+        void onCardFocused(View card, float radius);
         void onLeave(boolean up);
         void onOpen(Intent intent);
     }
@@ -54,6 +54,7 @@ final class ContinueRow extends LinearLayout {
         HorizontalScrollView scroll = new HorizontalScrollView(ctx);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFocusable(false);
+        scroll.setSmoothScrollingEnabled(false);   // at rest before the bubble is told where to go
         cards = new LinearLayout(ctx);
         cards.setPadding(dp(12), 0, dp(12), 0);
         scroll.addView(cards);
@@ -75,13 +76,17 @@ final class ContinueRow extends LinearLayout {
         if (had && !focusCard()) listener.onLeave(true);
     }
 
+    boolean owns(View v) {
+        return v != null && v.getParent() == cards;
+    }
+
     boolean focusCard() {
         if (cards.getChildCount() == 0) return false;
         return cards.getChildAt(Math.min(last, cards.getChildCount() - 1)).requestFocus();
     }
 
     private View card(WatchNextItem item, Intent open, Typeface font) {
-        int w = dp(168), h = dp(94), round = dp(14);
+        int w = dp(186), h = dp(105), round = dp(15);
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClickable(true);
@@ -104,7 +109,7 @@ final class ContinueRow extends LinearLayout {
             icon.setImageDrawable(getContext().getPackageManager().getApplicationIcon(item.packageName));
         } catch (PackageManager.NameNotFoundException ignored) {
         }
-        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP | Gravity.START);
+        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(14), dp(14), Gravity.TOP | Gravity.START);
         iconLp.setMargins(dp(8), dp(8), 0, 0);
         card.addView(icon, iconLp);
 
@@ -129,17 +134,15 @@ final class ContinueRow extends LinearLayout {
             text.addView(bar, barLp);
         }
         Thumbs.into(picture, item.pictureUri, w, h, () -> { });
-        GradientDrawable ring = shape(0, round);
-        ring.setStroke(dp(3), WHITE);
         GradientDrawable edge = shape(0, round);
         edge.setStroke(dp(1), 0x4DFFFFFF);
         card.setForeground(edge);
         card.setOnClickListener(v -> listener.onOpen(open));
         card.setOnFocusChangeListener((v, focused) -> {
-            v.setForeground(focused ? ring : edge);
+            v.setForeground(focused ? null : edge);   // the glass bubble is the focused card's edge
             if (!focused) return;
             last = cards.indexOfChild(v);
-            listener.onCardFocused();
+            listener.onCardFocused(v, round);
         });
         card.setOnKeyListener((v, key, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;

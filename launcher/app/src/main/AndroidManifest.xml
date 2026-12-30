@@ -18,6 +18,10 @@
          list (ServiceRepair). Granted with pm grant by build-and-install when a helper is enabled. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- continue_row: reads what apps list as half watched. Granted with pm grant; without it there is no row. -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <!-- continue_row: the pictures those apps publish are web links (Thumbs, HTTPS only). Nothing else uses the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Only so Hisense's Launch Management can list the launcher (BootListing below); nothing runs at boot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- YaOS (Yandex TV OS): HDMI, AV and the tuner all play in com.yandex.tv.live, whose activities require

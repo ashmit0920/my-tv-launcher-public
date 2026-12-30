@@ -441,6 +441,8 @@ final class Config {
     static volatile String tileShape = "wide";
     /** Theme key liquid_focus: the highlight stretches as it travels along the dock. */
     static volatile boolean liquidFocus;
+    /** Theme key continue_row: see ContinueRow. */
+    static volatile boolean continueRow;
     /** Theme key dock_buddy. */
     static volatile boolean dockBuddy;
 
@@ -722,6 +724,7 @@ final class Config {
         Roast.on = json != null && bool(json, "roast_mode", false);
         dockBuddy = json != null && bool(json, "dock_buddy", false);
         liquidFocus = json != null && bool(json, "liquid_focus", false);
+        continueRow = json != null && bool(json, "continue_row", false);
         tileShape = json == null ? "wide" : string(json, "tile_shape", "wide");
         if (iconShape()) uniformTiles = true;   // square and circle show the app's icon, not its wide banner
         // A top-bar app is moved there, not copied: it leaves the grid.

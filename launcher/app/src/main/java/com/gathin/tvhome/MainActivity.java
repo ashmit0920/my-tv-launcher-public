@@ -24,6 +24,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -269,6 +270,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** single_row: the App Library, Launcher Settings and Edit Dock buttons under the dock; null otherwise. */
     private View dockFooter;
     private boolean dockFooterShown;
+    private ContinueRow continueRow;
+    private Typeface continueFont;
+
+    private void loadContinueRow() {
+        if (continueRow == null || checkSelfPermission("android.permission.READ_TV_LISTINGS") != PackageManager.PERMISSION_GRANTED) return;
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            List<WatchNextItem> items;
+            try {
+                items = new WatchNextRepository(app).query();
+            } catch (RuntimeException e) {
+                return;
+            }
+            handler.post(() -> {
+                if (!isDestroyed()) continueRow.show(items, continueFont);
+            });
+        }, "ContinueRow").start();
+    }
     /** The highlight springs past its target (config.xml, focus_overshoot); false goes straight there. */
     private boolean focusOvershoot;
     /** Festive skin from the theme (see Festival); applied while it is active today. */
@@ -745,10 +764,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // The scrolling dock has no rows after it: its buttons stay in place under the dock instead.
             // Out of sight until Down is pressed; then the dock slides up to make room for them.
             FrameLayout wrapper = (FrameLayout) grid.getParent();
-            dockFooter = getLayoutInflater().inflate(R.layout.row_app_library, wrapper, false);
-            ((FrameLayout.LayoutParams) dockFooter.getLayoutParams()).gravity = Gravity.BOTTOM;
+            LinearLayout below = new LinearLayout(this);
+            below.setOrientation(LinearLayout.VERTICAL);
+            below.setClipChildren(false);
+            if (Config.continueRow) {
+                continueFont = ((TextView) findViewById(R.id.greeting)).getTypeface();
+                continueRow = new ContinueRow(this, continueFont, new ContinueRow.Listener() {
+                    @Override public void onCardFocused() {
+                        onLibraryFocused();
+                    }
+
+                    @Override public void onLeave(boolean up) {
+                        if (up) focusTile(Math.max(0, Math.min(lastFocused, adapter.appCount() - 1)));
+                        else focusLibrary();
+                    }
+
+                    @Override public void onOpen(Intent intent) {
+                        open(intent);
+                    }
+                });
+                below.addView(continueRow);
+            }
+            View buttons = getLayoutInflater().inflate(R.layout.row_app_library, below, false);
+            below.addView(buttons);
+            dockFooter = below;
+            dockFooter.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            // The row can fill or empty while it is on screen: the dock keeps sitting right above it.
+            dockFooter.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (dockFooterShown && b - t != ob - ot) grid.post(() -> grid.animate().translationY(-dockFooter.getHeight()).setDuration(120).start());
+            });
             dockFooter.setAlpha(0f);
-            adapter.wireFooter(dockFooter);
+            adapter.wireFooter(buttons);
             wrapper.addView(dockFooter);
         }
         dockApps = cfg.dockApps;
@@ -1185,6 +1232,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onResume();
         Roast.next();
         updateGreeting();
+        loadContinueRow();
         resumed = true;
         inFront = true;
         // A festival that started or ended while Home was in the background: rebuild with or without it.
@@ -2783,7 +2831,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                if (dockFooter != null && !reordering) focusLibrary();
+                if (dockFooter != null && !reordering && (continueRow == null || !continueRow.focusCard())) focusLibrary();
                 return true;
             }
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -3036,6 +3084,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     @Override public void onLibraryUp() {
+        if (continueRow != null && continueRow.focusCard()) return;
         if (dockFooter != null && adapter.appCount() > 0) { focusTile(Math.min(lastFocused, adapter.appCount() - 1)); return; }
         if (adapter.appCount() == 0) { firstTopButton().requestFocus(); return; }
         int lastRow = ((adapter.appCount() - 1) / COLUMNS) * COLUMNS;

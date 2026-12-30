@@ -55,7 +55,7 @@ public class WeatherTest {
         for (int i = 24; i < 33; i++) code[i] = 45;
         assertEquals("Fog until 9 AM", w.line(at(30, 7, 20), INDIA));
         for (int i = 24; i < 72; i++) code[i] = 45;
-        assertEquals("Fog for the rest of the day", w.line(at(30, 7, 20), INDIA));
+        assertEquals("Fog for many hours", w.line(at(30, 7, 20), INDIA));
     }
 
     @Test public void knowsALowSun() {
@@ -78,6 +78,10 @@ public class WeatherTest {
         Air air = new Air(at(30, 0, 0), fine, coarse);
         assertEquals(300, air.index(at(30, 23, 0)));
         assertEquals("Poor", Air.words(300));
+        assertArrayEquals(new int[] {120, 100}, air.dust(at(30, 5, 0)));
+        assertArrayEquals(new int[] {-1, -1}, air.dust(at(29, 5, 0)));
+        assertEquals(Air.color(300), Air.dustColor(120, true));
+        assertEquals(Air.color(100), Air.dustColor(100, false));
         assertEquals("Very poor", Air.words(301));
         assertEquals("Severe", Air.words(500));
         assertEquals(-1, air.index(at(30, 5, 0)));   // too few hours for a day's mean

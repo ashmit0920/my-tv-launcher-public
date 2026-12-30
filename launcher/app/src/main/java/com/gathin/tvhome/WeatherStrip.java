@@ -209,11 +209,15 @@ final class WeatherStrip extends View {
         paint.setColor(0x33FFFFFF);
         canvas.drawRect(small + 6, 24, small + 7, HomeCards.HEIGHT - 24, paint);
         text(canvas, weather.line(now, zone), left, 33, 15, medium, WHITE);
+        float dustEnd = right;
         if (Instant.ofEpochMilli(now).atZone(zone).getHour() >= 17 && weather.at(now + 24 * Weather.HOUR) >= 0) {
             int[] tomorrow = weather.range(now + 24 * Weather.HOUR, zone);
             paint.setTextAlign(Paint.Align.RIGHT);
-            text(canvas, "Tomorrow  " + tomorrow[1] + "° / " + tomorrow[0] + "°", right, 33, 14, regular, 0xD9FFFFFF);
+            String words = "Tomorrow  " + tomorrow[1] + "° / " + tomorrow[0] + "°";
+            text(canvas, words, right, 33, 14, regular, 0xD9FFFFFF);
+            dustEnd -= paint.measureText(words) + 24;
         }
+        drawDust(canvas, now, dustEnd);
         paint.setTextAlign(Paint.Align.CENTER);
         long mark = Weather.nextMark(now, zone);
         float from = left + 18, step = (right - 22 - from) / (MARKS - 1);
@@ -244,6 +248,24 @@ final class WeatherStrip extends View {
             icon(canvas, at, middle - 13, 64, 26);
             text(canvas, Math.round(weather.temperature[at]) + "°", middle, 109, 15, medium, WHITE);
             canvas.drawCircle(middle, 136 - 18 * (float) ((weather.temperature[at] - low) / Math.max(4, high - low)), 2.6f, paint);
+        }
+    }
+
+    /** This hour's PM10 and PM2.5, each with the colour of its own scale, ending at this place. */
+    private void drawDust(Canvas canvas, long now, float end) {
+        if (air == null) return;
+        int[] dust = air.dust(now);
+        paint.setTextAlign(Paint.Align.LEFT);
+        for (int i = 1; i >= 0; i--) {
+            if (dust[i] < 0) continue;
+            String words = (i == 0 ? "PM2.5  " : "PM10  ") + dust[i];
+            paint.setTypeface(regular);
+            paint.setTextSize(13);
+            float from = end - paint.measureText(words);
+            text(canvas, words, from, 33, 13, regular, 0xD9FFFFFF);
+            paint.setColor(Air.dustColor(dust[i], i == 0));
+            canvas.drawCircle(from - 9, 28.5f, 3.5f, paint);
+            end = from - 28;
         }
     }
 

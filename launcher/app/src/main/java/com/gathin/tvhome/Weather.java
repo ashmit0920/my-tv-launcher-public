@@ -64,7 +64,7 @@ final class Weather {
             if (wet == null && then != null) return then + " at " + clock(start + i * HOUR, zone);
             if (wet != null && then == null) return wet + " until " + clock(start + i * HOUR, zone);
         }
-        if (wet != null) return wet + " for the rest of the day";
+        if (wet != null) return wet + " for many hours";
         int yesterday = at(time - 24 * HOUR);
         if (yesterday < 0) return "";
         int warmer = degrees(time) - degrees(time - 24 * HOUR);

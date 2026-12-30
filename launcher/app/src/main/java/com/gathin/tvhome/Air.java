@@ -29,6 +29,22 @@ final class Air {
         return Math.max(scale(a, FINE), scale(b, COARSE));
     }
 
+    /** This hour's fine (PM2.5) and coarse (PM10) dust in micrograms, -1 where there is none. */
+    int[] dust(long time) {
+        long hour = Math.floorDiv(time - start, Weather.HOUR);
+        if (hour < 0 || hour >= fine.length) return new int[] {-1, -1};
+        return new int[] {whole(fine[(int) hour]), whole(coarse[(int) hour])};
+    }
+
+    private static int whole(double dust) {
+        return Double.isNaN(dust) ? -1 : (int) Math.round(dust);
+    }
+
+    /** The colour of a figure of dust() on its own scale. */
+    static int dustColor(int dust, boolean isFine) {
+        return color(scale(dust, isFine ? FINE : COARSE));
+    }
+
     private static double mean(double[] values, int last) {
         double sum = 0;
         int n = 0;

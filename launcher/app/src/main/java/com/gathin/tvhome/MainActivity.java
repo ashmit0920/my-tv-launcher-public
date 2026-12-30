@@ -2684,6 +2684,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { updateBluetooth(); }
     };
 
+    /**
+     * The TV's "Remotes and accessories" page. Settings only opens it for apps holding WRITE_SECURE_SETTINGS
+     * (pm grant over ADB); without it, or on another firmware, the Bluetooth app opens instead.
+     */
+    private void openAccessories(Intent fallback) {
+        try {
+            startActivity(new Intent("android.settings.SLICE_SETTINGS")
+                    .setPackage("com.android.tv.settings")
+                    .putExtra("slice_uri", "content://com.android.tv.settings.accessories.sliceprovider/general"));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            open(new Intent(fallback));
+        }
+    }
+
     /** Audio outputs need no Bluetooth permission, and the TV's remote, always connected, is not one. */
     private void updateBluetooth() {
         if (btnBluetooth == null) return;
@@ -2744,6 +2758,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // An input: action switches the TV input, as the tile for the same app does.
             String inputId = LaunchActions.inputId(launchActions.get(pkg));
             if (inputId != null) button.setOnClickListener(v -> openInput(inputId));
+            else if (BLUETOOTH_APP.equals(pkg)) button.setOnClickListener(v -> openAccessories(target));
             else button.setOnClickListener(v -> open(new Intent(target)));
             // After the network pill and the VPN pill; the Hebrew bar runs the other way, so before both there.
             bar.addView(button, bar.indexOfChild(getResources().getBoolean(R.bool.rtl_menu_bar) ? btnVpn : btnWifi));

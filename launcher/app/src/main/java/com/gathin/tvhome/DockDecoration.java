@@ -173,15 +173,15 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
 
     private void drawSpeech(Canvas c) {
         if (speech.isEmpty() || speechPop <= 0f || buddyDrop != 0f) return;
-        float tipX = buddyX - 17 * density, tipY = buddyY - 25 * density;   // just left of his mouth
+        float tipX = buddyX - 11 * density, tipY = buddyY - 32 * density;   // just left of his face
         float right = tipX - 9 * density, left = right - words.measureText(speech) - 28 * density;
-        float top = tipY - 19 * density, bottom = tipY + 13 * density, round = 16 * density;
+        float top = tipY - 23 * density, bottom = tipY + 9 * density, round = 16 * density;
         outline.rewind();
         outline.addRoundRect(left, top, right, bottom, round, round, android.graphics.Path.Direction.CW);
         android.graphics.Path tail = new android.graphics.Path();
-        tail.moveTo(right - 7 * density, tipY - 8 * density);
+        tail.moveTo(right - 7 * density, tipY - 10 * density);
         tail.lineTo(tipX, tipY);
-        tail.lineTo(right - 7 * density, tipY + 7 * density);
+        tail.lineTo(right - 7 * density, tipY + 3 * density);
         tail.close();
         outline.op(tail, android.graphics.Path.Op.UNION);
         c.save();

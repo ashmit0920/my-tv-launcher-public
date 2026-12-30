@@ -27,12 +27,12 @@ final class WeekRow {
         row.setTag(now);
         row.removeAllViews();
         float density = row.getResources().getDisplayMetrics().density;
-        int side = Math.round(15 * density);
+        int side = Math.round(16.5f * density);
         for (int i = 0; i < 7; i++) {
             boolean on = i == now;
             TextView day = new TextView(row.getContext());
             day.setText(LETTERS.substring(i, i + 1));
-            day.setTextSize(8);
+            day.setTextSize(9);
             day.setTypeface(font, on ? Typeface.BOLD : Typeface.NORMAL);
             day.setGravity(Gravity.CENTER);
             day.setIncludeFontPadding(false);

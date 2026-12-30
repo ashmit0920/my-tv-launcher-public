@@ -2848,6 +2848,28 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     // ---- navigation ------------------------------------------------------------------------------
 
+    /** The top button nearest above the focused tile. */
+    private boolean focusTopBar() {
+        View from = getCurrentFocus();
+        if (from == null) return false;
+        int[] at = new int[2];
+        from.getLocationInWindow(at);
+        float x = at[0] + from.getWidth() / 2f, best = Float.MAX_VALUE;
+        View nearest = null;
+        ViewGroup bar = findViewById(R.id.topButtons);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View button = bar.getChildAt(i);
+            if (button.getVisibility() != View.VISIBLE || !button.isFocusable()) continue;
+            button.getLocationInWindow(at);
+            float away = Math.abs(at[0] + button.getWidth() / 2f - x);
+            if (away < best) {
+                best = away;
+                nearest = button;
+            }
+        }
+        return nearest != null && nearest.requestFocus();
+    }
+
     @Override
     public boolean onTileVerticalKey(int position, int keyCode) {
         int count = adapter.appCount();
@@ -2855,7 +2877,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (singleRow) {
             // One row: Up leaves for the top bar, Down has nowhere to go, and Left/Right walk the whole row,
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return false;
+            // Named, not left to the focus search: the rows waiting out of sight under the dock lie in between.
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return focusTopBar();
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 if (dockFooter != null && !reordering && (continueRow == null || !continueRow.focusCard() && !suggestedRow.focusCard())) focusLibrary();
                 return true;

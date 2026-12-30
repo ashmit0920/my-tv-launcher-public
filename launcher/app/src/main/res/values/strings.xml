@@ -50,7 +50,7 @@
     <string name="vpn_off">VPN off</string>
     <string name="home_settings">Choose default home</string>
     <string name="home_settings_help">Select your original home to stop using CleanYourTV as Home, or CleanYourTV to switch back. The original launcher must be enabled and your TV must provide a home picker; use the restore script first if it was disabled.</string>
-    <string name="launcher_settings">Launcher settings</string>
+    <string name="launcher_settings">Launcher Settings</string>
     <string name="native_settings">Native settings</string>
     <string name="columns_label">Apps per row</string>
     <string name="rows_below_dock_label">Rows below dock</string>
@@ -89,7 +89,7 @@
     <string name="card_keep_hidden">Keep hidden</string>
     <string name="card_show">Show card</string>
     <string name="card_not_saved">Couldn\'t save the choice</string>
-    <string name="module_cards">Module cards</string>
+    <string name="module_cards">Module Cards</string>
     <string name="no_module_cards">No module cards installed</string>
     <string name="card_app_name">App: %1$s</string>
     <string name="card_state_shown">Shown</string>
@@ -98,7 +98,7 @@
     <string name="card_state_new">New</string>
     <string name="card_state_new_key">New key</string>
     <string name="card_state_new_label">New name</string>
-    <string name="dock_edit">Edit dock</string>
+    <string name="dock_edit">Edit Dock</string>
     <!-- Settings menu: opens the system power menu (Restart on most TVs). -->
     <string name="power_menu">Restart…</string>
     <string name="dock_edit_hint">Choose the dock place to change and press OK. Back to finish.</string>
@@ -106,11 +106,11 @@
     <string name="tile_add_to_dock">Add to dock</string>
     <string name="tile_replace_in_dock">Replace with another app</string>
     <string name="dock_edit_pick_place">Choose the dock place for this app and press OK. Back to cancel.</string>
-    <string name="reorder">Reorder apps</string>
+    <string name="reorder">Reorder Apps</string>
     <string name="tile_move">Move</string>
     <string name="reorder_hint">OK picks up an app, arrows move it, Back places it. Back again to finish.</string>
     <string name="reorder_not_saved">Couldn\'t save the new order</string>
-    <string name="app_library">App library</string>
+    <string name="app_library">App Library</string>
     <string name="library_empty">No launchable apps found</string>
     <string name="library_on_home">On Home</string>
     <string name="library_add_home">Add to Home</string>

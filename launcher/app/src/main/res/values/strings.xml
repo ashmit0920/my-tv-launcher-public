@@ -115,6 +115,9 @@
     <string name="calendar_year_hint">Arrows pick a month  ·  OK opens it  ·  Back closes</string>
     <string name="calendar_month_hint">Arrows pick a day  ·  OK shows the year</string>
     <string name="calendar_today">Today</string>
+    <string name="menu_memory">Memory</string>
+    <string name="menu_storage">Storage</string>
+    <string name="menu_used">%1$s of %2$s GB</string>
     <string name="calendar_birthday">Birthday</string>
     <string name="calendar_holiday">Holiday</string>
     <string name="calendar_moon">Depends on the moon, may shift by a day</string>

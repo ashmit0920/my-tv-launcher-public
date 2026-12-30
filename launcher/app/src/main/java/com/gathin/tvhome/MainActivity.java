@@ -4503,6 +4503,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
         if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
+        // Both open the TV's list of apps, the place to free either of them.
+        long[] memory = memUsedOfTotalMb();
+        if (memory != null) addUsageRow(rows, popup, R.string.menu_memory, memory[0] / 1024f, memory[1] / 1024f);
+        android.os.StatFs disk = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+        float gb = 1024f * 1024f * 1024f;
+        addUsageRow(rows, popup, R.string.menu_storage, (disk.getTotalBytes() - disk.getAvailableBytes()) / gb, disk.getTotalBytes() / gb);
         // A launcher may not restart the TV itself; the Home key helper can open the system power menu instead.
         if (HomeKeyService.canOpenPowerMenu()) addSettingsMenuRow(rows, popup, R.string.power_menu, HomeKeyService::openPowerMenu);
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
@@ -4692,6 +4698,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         popup.showAtLocation(root, Gravity.CENTER, 0, 0);
         screen.requestFocus();
+    }
+
+    private void addUsageRow(LinearLayout rows, PopupWindow popup, int title, float used, float total) {
+        addSettingsMenuRow(rows, popup, title, () -> open(SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
+        TextView status = rows.getChildAt(rows.getChildCount() - 1).findViewById(R.id.status);
+        status.setText(getString(R.string.menu_used, String.format(Locale.US, "%.1f", used), String.format(Locale.US, "%.1f", total)));
+        status.setTextSize(13);
+        status.setVisibility(View.VISIBLE);
     }
 
     private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int title, Runnable action) {

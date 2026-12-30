@@ -4532,7 +4532,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
         if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
-        // Both open the TV's list of apps, the place to free either of them.
+        // Both open the TV maker's Daily Manage app, the place to free either of them.
         long[] memory = memUsedOfTotalMb();
         if (memory != null) addUsageRow(rows, popup, R.string.menu_memory, memory[0] / 1024f, memory[1] / 1024f);
         android.os.StatFs disk = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
@@ -4730,7 +4730,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void addUsageRow(LinearLayout rows, PopupWindow popup, int title, float used, float total) {
-        addSettingsMenuRow(rows, popup, title, () -> open(SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
+        addSettingsMenuRow(rows, popup, title, () -> {
+            Intent manage = getPackageManager().getLeanbackLaunchIntentForPackage("com.smartdevice.dailymanage");
+            open(manage != null ? manage : SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+        });
         TextView status = rows.getChildAt(rows.getChildCount() - 1).findViewById(R.id.status);
         status.setText(getString(R.string.menu_used, String.format(Locale.US, "%.1f", used), String.format(Locale.US, "%.1f", total)));
         status.setTextSize(13);

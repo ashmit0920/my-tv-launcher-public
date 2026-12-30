@@ -40,7 +40,9 @@ final class HomeCards extends ViewGroup {
 
     /** In dp; the width is the dock's. */
     static final int WIDTH = 846, HEIGHT = 150, ROUND = 28, GAP = 14;
-    private static final int WHITE = 0xFFFFFFFF, DIM = 0xA6FFFFFF, ORANGE = 0xFFFF9F2E;
+    private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
+    /** Each card's own colour, in its glass and its name. */
+    static final int BLUE = 0xFF5DB8FF, PINK = 0xFFFF6FB5, ORANGE = 0xFFFFA63D;
 
     private final float density = getResources().getDisplayMetrics().density;
     private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
@@ -186,7 +188,7 @@ final class HomeCards extends ViewGroup {
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(density, density);
             float width = getWidth() / density, room = width - 44;
-            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND);
+            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, ORANGE);
             LocalDate today = LocalDate.now(), next = Holidays.next(today);
             text(canvas, paint, "Next Holiday", 22, 33, 14, medium, ORANGE, room);
             if (next == null) {
@@ -294,12 +296,12 @@ final class HomeCards extends ViewGroup {
             float room = width - 44;
             if (picked != null) {
                 text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);
-                text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFCDBBFF, room);
+                text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFFFB3D8, room);
                 text(canvas, paint, "OK plays it · Hold OK to spin again", 22, 135, 12, regular, DIM, room);
                 return;
             }
-            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND);
-            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, 0xFFB9A2FF, room);
+            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK);
+            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, PINK, room);
             if (turn >= 0 && shown != null) {
                 text(canvas, paint, shown.title, 22, 86, 24, regular, WHITE, room);
                 text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, DIM, room);

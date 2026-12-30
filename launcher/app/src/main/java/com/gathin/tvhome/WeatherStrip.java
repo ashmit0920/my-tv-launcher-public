@@ -143,11 +143,11 @@ final class WeatherStrip extends View {
         float width = getWidth() / density;
         paint.setTextAlign(Paint.Align.LEFT);
         if (!card) {
-            glass(canvas, paint, width, HEIGHT, 30);
+            glass(canvas, paint, width, HEIGHT, 30, WHITE);
             drawStrip(canvas, width, now, hour, zone);
             return;
         }
-        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND);
+        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND, HomeCards.BLUE);
         float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f;
         drawCard(canvas, small, now, hour, zone);
         if (open < 0.3f) return;
@@ -201,7 +201,7 @@ final class WeatherStrip extends View {
     }
 
     private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
-        text(canvas, city, 22, 33, 14, medium, 0xFF8FD0FF);
+        text(canvas, city, 22, 33, 14, medium, HomeCards.BLUE);
         text(canvas, weather.degrees(now) + "°", 20, 90, 56, thin, WHITE);
         icon(canvas, hour, width - 86, 34, 64);
         text(canvas, Weather.words(weather.code[hour], weather.day[hour]), 22, 114, 15, medium, WHITE);
@@ -219,19 +219,22 @@ final class WeatherStrip extends View {
         text(canvas, line, 22, 133, 13, regular, DIM);
     }
 
-    /** The dock's glass, over a tint that keeps small words readable on a bright photo. */
-    static void glass(Canvas canvas, Paint paint, float width, float height, float round) {
+    /** The dock's glass, white or stained, over a tint that keeps small words readable on a bright photo. */
+    static void glass(Canvas canvas, Paint paint, float width, float height, float round, int color) {
+        int rgb = color & 0xFFFFFF;
+        boolean stained = color != WHITE;
         RectF box = new RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0x59080A12);
         canvas.drawRoundRect(box, round, round, paint);
         paint.setColor(WHITE);
-        paint.setShader(new LinearGradient(0, 0, 0, height, 0x24FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(0, 0, stained ? width * 0.6f : 0, height,
+                (stained ? 0x5C000000 : 0x24000000) | rgb, (stained ? 0x1A000000 : 0x0D000000) | rgb, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(box, round, round, paint);
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1);
-        paint.setColor(0x38FFFFFF);
+        paint.setColor((stained ? 0x73000000 : 0x38000000) | rgb);
         canvas.drawRoundRect(box, round, round, paint);
         paint.setStyle(Paint.Style.FILL);
     }

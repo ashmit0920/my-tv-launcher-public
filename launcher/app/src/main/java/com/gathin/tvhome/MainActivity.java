@@ -268,6 +268,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean singleRow;
     /** single_row: the App Library, Launcher Settings and Edit Dock buttons under the dock; null otherwise. */
     private View dockFooter;
+    private boolean dockFooterShown;
     /** The highlight springs past its target (config.xml, focus_overshoot); false goes straight there. */
     private boolean focusOvershoot;
     /** Festive skin from the theme (see Festival); applied while it is active today. */
@@ -728,10 +729,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         adapter = new AppAdapter(this, this, COLUMNS, cfg);
         if (singleRow && cfg.appLibrary) {
             // The scrolling dock has no rows after it: its buttons stay in place under the dock instead.
-            ViewGroup column = (ViewGroup) grid.getParent().getParent();
-            dockFooter = getLayoutInflater().inflate(R.layout.row_app_library, column, false);
+            // Out of sight until Down is pressed; then the dock slides up to make room for them.
+            FrameLayout wrapper = (FrameLayout) grid.getParent();
+            dockFooter = getLayoutInflater().inflate(R.layout.row_app_library, wrapper, false);
+            ((FrameLayout.LayoutParams) dockFooter.getLayoutParams()).gravity = Gravity.BOTTOM;
+            dockFooter.setAlpha(0f);
             adapter.wireFooter(dockFooter);
-            column.addView(dockFooter, column.indexOfChild((View) grid.getParent()) + 1);
+            wrapper.addView(dockFooter);
         }
         dockApps = cfg.dockApps;
         fillDockLeavesSlots = !cfg.fillDock;
@@ -1903,6 +1907,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     public void onTileFocused(int position, View card) {
+        showDockFooter(false);
         lastFocused = position;
         lastFocusedKey = adapter.keyAt(position);
         // Focus restored before the first layout (cold start): the tile has no size yet, and the glass
@@ -2594,7 +2599,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return true;
     }
 
+    /** single_row: slides the dock up and shows the buttons under it, or puts the dock back at the bottom. */
+    private void showDockFooter(boolean show) {
+        if (dockFooter == null || dockFooterShown == show) return;
+        dockFooterShown = show;
+        float up = show ? -dockFooter.getHeight() : 0f;
+        dockFooter.animate().cancel();
+        grid.animate().cancel();
+        if (animations) {
+            grid.animate().translationY(up).setDuration(200).start();
+            dockFooter.animate().alpha(show ? 1f : 0f).setDuration(show ? 200 : 120).start();
+        } else {
+            grid.setTranslationY(up);
+            dockFooter.setAlpha(show ? 1f : 0f);
+        }
+    }
+
     @Override public void onLibraryFocused() {
+        showDockFooter(true);
         libraryFocusPending = false;
         hideGlass();
         hideHero();

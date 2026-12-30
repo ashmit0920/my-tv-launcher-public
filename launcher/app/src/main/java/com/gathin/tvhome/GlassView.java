@@ -61,6 +61,41 @@ public class GlassView extends View {
         invalidate();
     }
 
+    /** Around a card of coloured glass: its light on the edge and outside, and no white over it. 0 for the usual slab. */
+    private int stain;
+    private final Paint stainRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    void setStain(int color) {
+        if (stain == color) return;
+        stain = color;
+        invalidate();
+    }
+
+    /** The colour, this part of the way to white. */
+    static int lift(int color, float part) {
+        int out = 0xFF;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int c = (color >> shift) & 0xFF;
+            out = out << 8 | Math.round(c + (255 - c) * part);
+        }
+        return out;
+    }
+
+    private void drawStained(Canvas canvas, float inset) {
+        int rings = 12, rgb = stain & 0xFFFFFF;
+        float step = inset / rings;
+        glow.setStrokeWidth(step + 0.5f);
+        for (int i = 0; i < rings; i++) {
+            float o = step * (i + 0.5f), t = 1f - (float) i / rings;
+            glow.setColor(Math.round(0x90 * t * t) << 24 | rgb);
+            canvas.drawRoundRect(rect.left - o, rect.top - o, rect.right + o, rect.bottom + o, radius + o, radius + o, glow);
+        }
+        stainRim.setStyle(Paint.Style.STROKE);
+        stainRim.setStrokeWidth(1.75f * density);
+        stainRim.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, lift(stain, 0.65f), stain, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, radius, radius, stainRim);
+    }
+
     /** One of Config's GLASS_* styles. */
     void setStyle(String style) {
         flat = Config.GLASS_RIM.equals(style) || Config.GLASS_HALO.equals(style);
@@ -85,6 +120,10 @@ public class GlassView extends View {
     protected void onDraw(Canvas canvas) {
         float inset = 6f * density;   // room for the glow
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
+        if (stain != 0) {
+            drawStained(canvas, inset);
+            return;
+        }
 
         // Outer glow: thin rings across the inset, each a little fainter, so it fades out smoothly. Three wide
         // strokes left visible bands once the glow took an app's colour at a stronger alpha. The hardware layer

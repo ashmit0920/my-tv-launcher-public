@@ -32,7 +32,7 @@ import java.util.Random;
  */
 final class HomeCards extends ViewGroup {
     interface Listener {
-        void onCardFocused(View card, float radius);
+        void onCardFocused(View card, float radius, int color);
         void onLeave(boolean up);
         void onOpen(Intent intent);
         void onCalendar();
@@ -83,8 +83,10 @@ final class HomeCards extends ViewGroup {
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnFocusChangeListener((v, focused) -> {
+            v.invalidate();   // lit, or no longer
+            if (v == roulette) roulette.words.invalidate();
             if (focused) {
-                listener.onCardFocused(v, ROUND * density);
+                listener.onCardFocused(v, ROUND * density, colorOf(v));
                 if (v != weather) setOpened(false);
             } else {
                 post(() -> {
@@ -105,6 +107,10 @@ final class HomeCards extends ViewGroup {
         });
     }
 
+    private int colorOf(View card) {
+        return card == weather ? BLUE : card == roulette ? PINK : ORANGE;
+    }
+
     private void setOpened(boolean opened) {
         if (this.opened == opened) return;
         this.opened = opened;
@@ -116,7 +122,7 @@ final class HomeCards extends ViewGroup {
             weather.setOpen(open);
             place();
             View card = getFocusedChild();
-            if (card != null && card.isFocused()) listener.onCardFocused(card, ROUND * density);   // its highlight comes along
+            if (card != null && card.isFocused()) listener.onCardFocused(card, ROUND * density, colorOf(card));   // its highlight comes along
         });
         animator.setInterpolator(new DecelerateInterpolator(1.6f));
         animator.setDuration(260).start();
@@ -188,9 +194,9 @@ final class HomeCards extends ViewGroup {
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(density, density);
             float width = getWidth() / density, room = width - 44;
-            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, ORANGE);
+            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, ORANGE, isFocused());
             LocalDate today = LocalDate.now(), next = Holidays.next(today);
-            text(canvas, paint, "Next Holiday", 22, 33, 14, medium, ORANGE, room);
+            text(canvas, paint, "Next Holiday", 22, 33, 14, medium, isFocused() ? GlassView.lift(ORANGE, 0.6f) : ORANGE, room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
                 return;
@@ -300,8 +306,8 @@ final class HomeCards extends ViewGroup {
                 text(canvas, paint, "OK plays it · Hold OK to spin again", 22, 135, 12, regular, DIM, room);
                 return;
             }
-            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK);
-            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, PINK, room);
+            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK, Roulette.this.isFocused());
+            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : PINK, room);
             if (turn >= 0 && shown != null) {
                 text(canvas, paint, shown.title, 22, 86, 24, regular, WHITE, room);
                 text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, DIM, room);

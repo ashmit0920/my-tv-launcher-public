@@ -3,8 +3,10 @@ package com.gathin.tvhome;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -143,11 +145,11 @@ final class WeatherStrip extends View {
         float width = getWidth() / density;
         paint.setTextAlign(Paint.Align.LEFT);
         if (!card) {
-            glass(canvas, paint, width, HEIGHT, 30, WHITE);
+            glass(canvas, paint, width, HEIGHT, 30, WHITE, false);
             drawStrip(canvas, width, now, hour, zone);
             return;
         }
-        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND, HomeCards.BLUE);
+        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND, HomeCards.BLUE, isFocused());
         float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f;
         drawCard(canvas, small, now, hour, zone);
         if (open < 0.3f) return;
@@ -201,7 +203,7 @@ final class WeatherStrip extends View {
     }
 
     private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
-        text(canvas, city, 22, 33, 14, medium, HomeCards.BLUE);
+        text(canvas, city, 22, 33, 14, medium, isFocused() ? GlassView.lift(HomeCards.BLUE, 0.6f) : HomeCards.BLUE);
         text(canvas, weather.degrees(now) + "°", 20, 90, 56, thin, WHITE);
         icon(canvas, hour, width - 86, 34, 64);
         text(canvas, Weather.words(weather.code[hour], weather.day[hour]), 22, 114, 15, medium, WHITE);
@@ -219,9 +221,17 @@ final class WeatherStrip extends View {
         text(canvas, line, 22, 133, 13, regular, DIM);
     }
 
-    /** The dock's glass, white or stained, over a tint that keeps small words readable on a bright photo. */
-    static void glass(Canvas canvas, Paint paint, float width, float height, float round, int color) {
+    /** The dock's glass, white or stained, and when lit with its colour deep and glowing from the top left, over a tint that keeps small words readable on a bright photo. */
+    static void glass(Canvas canvas, Paint paint, float width, float height, float round, int color, boolean lit) {
         int rgb = color & 0xFFFFFF;
+        if (lit) {
+            // The same hue at its fullest: more white would only look like mist over it.
+            float[] hsv = new float[3];
+            Color.colorToHSV(color, hsv);
+            hsv[1] = 0.92f;
+            hsv[2] = 0.88f;
+            rgb = Color.HSVToColor(hsv) & 0xFFFFFF;
+        }
         boolean stained = color != WHITE;
         RectF box = new RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f);
         paint.setStyle(Paint.Style.FILL);
@@ -229,8 +239,13 @@ final class WeatherStrip extends View {
         canvas.drawRoundRect(box, round, round, paint);
         paint.setColor(WHITE);
         paint.setShader(new LinearGradient(0, 0, stained ? width * 0.6f : 0, height,
-                (stained ? 0x5C000000 : 0x24000000) | rgb, (stained ? 0x1A000000 : 0x0D000000) | rgb, Shader.TileMode.CLAMP));
+                (lit ? 0xB3000000 : stained ? 0x5C000000 : 0x24000000) | rgb, (lit ? 0x4D000000 : stained ? 0x1A000000 : 0x0D000000) | rgb, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(box, round, round, paint);
+        if (lit) {
+            paint.setShader(new RadialGradient(width * 0.12f, 0, Math.min(width, 280) * 0.75f,
+                    0x66000000 | color & 0xFFFFFF, color & 0xFFFFFF, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(box, round, round, paint);
+        }
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1);

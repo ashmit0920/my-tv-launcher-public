@@ -274,7 +274,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** The dock's glass bubble, travelling on to a Continue Watching card. */
     private void glassOnCard(View card, float radius) {
+        glassOnCard(card, radius, 0);
+    }
+
+    /** @param stain the card's own colour, for its light in place of the white glass; 0 for the glass. */
+    private void glassOnCard(View card, float radius, int stain) {
         if (card.getWidth() == 0) return;
+        glass.setStain(stain);
         Rect r = tileRect;
         r.set(0, 0, card.getWidth(), card.getHeight());
         root.offsetDescendantRectToMyCoords(card, r);
@@ -2239,6 +2245,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
             return;
         }
+        glass.setStain(0);
         // Tile rect in root coordinates, using layout positions (ignores the scale animation).
         Rect r = tileRect;
         r.set(0, 0, card.getWidth(), card.getHeight());
@@ -2995,9 +3002,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private HomeCards.Listener cardsListener() {
         return new HomeCards.Listener() {
-            @Override public void onCardFocused(View card, float radius) {
+            @Override public void onCardFocused(View card, float radius, int color) {
                 libraryFocusPending = false;
-                glassOnCard(card, radius);
+                glassOnCard(card, radius, color);
             }
 
             @Override public void onLeave(boolean up) {

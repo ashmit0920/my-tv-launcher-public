@@ -212,7 +212,7 @@ final class HomeCards extends ViewGroup {
             String title = birthday == null ? "Next Holiday" : birthday.equals(today) ? "Happy Birthday!" : "Next Birthday";
             int color = birthday != null ? VIOLET : ORANGE;
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null);
-            if (birthday != null) decorate(canvas, width);
+            if (birthday != null) decorate(canvas, width, (int) ChronoUnit.DAYS.between(today, birthday));
             text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null ? GlassView.lift(color, 0.6f) : color, room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
@@ -230,12 +230,15 @@ final class HomeCards extends ViewGroup {
         }
     }
 
-    /** Confetti and party emoji, some of them over the card's edge. */
-    private void decorate(Canvas canvas, float width) {
+    /** How much confetti with this many days to go: none at five, the most on the day. */
+    private static final int[] CONFETTI = {110, 60, 40, 26, 14, 0};
+
+    /** Confetti and party emoji, some of them over the card's edge; more each day as the birthday comes closer. */
+    private static void decorate(Canvas canvas, float width, int days) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         int[] colors = {0xFFFFD54A, 0xFFFF6FB5, 0xFF5DE0FF, 0xFF7DF08A, 0xFFFF8A5C, 0xFFFFFFFF};
         Random random = new Random(24);   // the same confetti at every drawing
-        for (int i = 0; i < 46; i++) {
+        for (int i = 0; i < CONFETTI[days]; i++) {
             // Along the edge: top, bottom and both sides in turn, a little in or out.
             float off = random.nextFloat() * 20 - 8, along = random.nextFloat();
             float x = i % 4 < 2 ? along * width : i % 4 == 2 ? off : width - off;
@@ -247,13 +250,24 @@ final class HomeCards extends ViewGroup {
             else canvas.drawRoundRect(x - 4, y - 1.6f, x + 4, y + 1.6f, 1, 1, paint);
             canvas.restore();
         }
-        emoji(canvas, paint, "\uD83C\uDF82", width - 62, 82, 62, 0);      // cake
-        emoji(canvas, paint, "\uD83C\uDF88", width - 14, 22, 36, 14);     // balloon
-        emoji(canvas, paint, "\uD83C\uDF88", width - 42, 12, 27, -10);
-        emoji(canvas, paint, "\uD83C\uDF89", 4, 6, 30, -14);              // party popper
-        emoji(canvas, paint, "\uD83C\uDF81", width - 14, HEIGHT - 8, 32, 10);   // present
-        emoji(canvas, paint, "\uD83E\uDD73", width - 56, HEIGHT - 12, 26, -8);  // party face
-        emoji(canvas, paint, "\u2728", 6, HEIGHT - 6, 24, 0);              // sparkles
+        if (days <= 4) emoji(canvas, paint, "\uD83C\uDF88", width - 14, 22, 36, 14);     // balloon
+        if (days <= 3) {
+            emoji(canvas, paint, "\uD83C\uDF88", width - 42, 12, 27, -10);
+            emoji(canvas, paint, "\uD83C\uDF89", 4, 6, 30, -14);                         // party popper
+        }
+        if (days <= 2) emoji(canvas, paint, "\uD83C\uDF82", width - 62, 82, 62, 0);      // cake
+        if (days <= 1) {
+            emoji(canvas, paint, "\uD83C\uDF81", width - 14, HEIGHT - 8, 32, 10);        // present
+            emoji(canvas, paint, "\u2728", 6, HEIGHT - 6, 24, 0);                        // sparkles
+        }
+        if (days == 0) {
+            emoji(canvas, paint, "\uD83E\uDD73", width - 56, HEIGHT - 10, 28, -8);       // party face
+            emoji(canvas, paint, "\uD83C\uDF88", width - 72, 4, 22, 8);
+            emoji(canvas, paint, "\uD83C\uDF8A", width * 0.4f, HEIGHT - 1, 24, -6);      // confetti ball
+            emoji(canvas, paint, "\uD83C\uDF81", 34, HEIGHT - 1, 22, -8);
+            emoji(canvas, paint, "\uD83C\uDF1F", width * 0.44f, 1, 20, 12);              // star
+            emoji(canvas, paint, "\uD83C\uDF88", 0, 66, 26, -12);
+        }
     }
 
     /** One emoji around this middle. */

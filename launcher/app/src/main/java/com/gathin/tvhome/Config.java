@@ -437,6 +437,13 @@ final class Config {
         return value != null && GLOW_HORIZON.equalsIgnoreCase(value.trim()) ? GLOW_HORIZON : GLOW_RADIAL;
     }
 
+    /** Theme key tile_shape: wide (16:9, the default), soft (rounder 16:9), pill, square or circle. */
+    static volatile String tileShape = "wide";
+
+    static boolean iconShape() {
+        return "square".equals(tileShape) || "circle".equals(tileShape);
+    }
+
     /** A known glass_style, or glass (the default) for anything else. */
     static String glassStyle(String value) {
         if (value == null) return GLASS_DEFAULT;
@@ -708,6 +715,8 @@ final class Config {
             glowStyle = string(json, "glow_style", glowStyle);
             glassStyle = string(json, "glass_style", glassStyle);
         }
+        tileShape = json == null ? "wide" : string(json, "tile_shape", "wide");
+        if (iconShape()) uniformTiles = true;   // square and circle show the app's icon, not its wide banner
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
         // A theme push or reset invalidates choices made on the TV. On first use, remember the

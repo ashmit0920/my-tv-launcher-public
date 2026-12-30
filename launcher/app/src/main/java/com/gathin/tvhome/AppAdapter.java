@@ -16,6 +16,7 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -124,6 +125,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     static int tileHeightPx(int tileWidthPx) {
+        if (Config.iconShape()) return tileWidthPx;
+        if ("pill".equals(Config.tileShape)) return Math.round(tileWidthPx * 0.44f);
         return Math.round(tileWidthPx * DESIGN_H_DP / DESIGN_W_DP);
     }
 
@@ -317,6 +320,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             // The icon is only drawn (and sampled for the glow) when there is no banner, so a tile with a
             // banner skips loading and decoding it.
             Drawable icon = banner == null ? ri.loadIcon(pm) : null;
+            if (Config.iconShape()) icon = fullBleed(icon);
             if (card != null) {
                 fresh.add(new Entry(Entry.CARD, label, component, banner, icon, card.caption, card.accent));
             } else {
@@ -421,6 +425,25 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.getWidth() / 2, bitmap.getHeight() / 2, true);
         }
         return new BitmapDrawable(ctx.getResources(), Bitmap.createScaledBitmap(bitmap, size[0], size[1], true));
+    }
+
+    /** An adaptive icon drawn to its edges, so the tile's own shape is the icon's; bare marks stay as they are. */
+    private Drawable fullBleed(Drawable icon) {
+        if (!(icon instanceof AdaptiveIconDrawable)) return icon;
+        AdaptiveIconDrawable adaptive = (AdaptiveIconDrawable) icon;
+        int n = 256, over = n / 4;   // the visible 72dp of the 108dp layers
+        Bitmap bitmap = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        for (Drawable layer : new Drawable[] {adaptive.getBackground(), adaptive.getForeground()}) {
+            if (layer == null) continue;
+            layer.setBounds(-over, -over, n + over, n + over);
+            layer.draw(canvas);
+        }
+        return new FullBleed(ctx.getResources(), bitmap);
+    }
+
+    private static final class FullBleed extends BitmapDrawable {
+        FullBleed(Resources res, Bitmap bitmap) { super(res, bitmap); }
     }
 
     /** icon_tiles: the app's icon centred on a dark banner-shaped tile, for apps whose own banner crops badly. */
@@ -637,6 +660,14 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             h.banner.setImageDrawable(null);
             h.banner.setVisibility(View.GONE);
             h.icon.setImageDrawable(e.icon);
+            if (Config.iconShape()) {
+                ViewGroup.LayoutParams size = h.icon.getLayoutParams();
+                int side = Math.round(h.card.getLayoutParams().height * (e.icon instanceof FullBleed ? 1f : ICON_SHARE));
+                if (size.width != side) {
+                    size.width = size.height = side;
+                    h.icon.setLayoutParams(size);
+                }
+            }
             h.icon.setVisibility(View.VISIBLE);
             h.label.setText(e.label);
             h.label.setVisibility(uniformTiles ? View.GONE : View.VISIBLE);
@@ -1036,7 +1067,13 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /** Corner radius for a tile of this width: 16dp at the design width, proportionally less when smaller. */
     static float cornerRadius(int tileWidthPx, float density) {
-        return 16f * density * Math.min(1f, tileWidthPx / (DESIGN_W_DP * density));
+        switch (Config.tileShape) {
+            case "circle": return tileWidthPx / 2f;
+            case "square": return tileWidthPx * 0.235f;
+            case "pill": return tileHeightPx(tileWidthPx) / 2f;
+            case "soft": return tileWidthPx * 0.15f;
+            default: return 16f * density * Math.min(1f, tileWidthPx / (DESIGN_W_DP * density));
+        }
     }
 
     static final class Holder extends RecyclerView.ViewHolder {

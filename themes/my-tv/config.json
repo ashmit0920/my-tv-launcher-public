@@ -13,6 +13,7 @@
   "roast_mode": true,
   "greeting_name": "Your Name!",
   "wallpaper": true,
+  "wallpaper_true_color": true,
   "wallpaper_rotation_minutes": 30,
   "wallpaper_order": "sequential",
   "wallpaper_dim": 10,

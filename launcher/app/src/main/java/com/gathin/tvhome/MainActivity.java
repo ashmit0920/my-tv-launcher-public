@@ -1640,7 +1640,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ViewGroup bar = findViewById(R.id.topButtons);
         for (int i = 0; i < bar.getChildCount(); i++) if (bar.getChildAt(i).getVisibility() == View.VISIBLE) fallen.add(bar.getChildAt(i));
         TextView clock = findViewById(R.id.clock);
-        for (int id : new int[] {R.id.clock, R.id.ampm, R.id.clockDivider, R.id.date}) {
+        for (int id : new int[] {R.id.clock, R.id.ampm, R.id.clockDivider, R.id.date, R.id.greeting}) {
             View view = findViewById(id);
             if (view.getVisibility() != View.VISIBLE) continue;
             fallen.add(view);

@@ -783,7 +783,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         if (dockRow) grid.addItemDecoration(dockDecoration = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
                 singleRow, cfg.dockBandAll));
-        if (dockDecoration != null && Config.dockBuddy) dockDecoration.buddy = getDrawable(R.drawable.dock_buddy);
+        if (dockDecoration != null && Config.dockBuddy) {
+            dockDecoration.buddy = getDrawable(R.drawable.dock_buddy);
+            dockDecoration.setSpeechFont(getResources().getFont(R.font.outfit_medium));
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -1270,8 +1273,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
-        Roast.next();
         updateGreeting();
+        handler.removeCallbacks(speak);
+        handler.postDelayed(speak, 1_000);
         loadContinueRow();
         resumed = true;
         inFront = true;
@@ -1491,6 +1495,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onPause() {
         super.onPause();
         endSecret(false);
+        stopSpeaking();
         resumed = false;
         inFront = false;
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
@@ -1806,6 +1811,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Up Up Down Down Right Right Left Left: the tiles, the top buttons, the clock and the date fall off the screen. */
     private void dropEverything() {
         gravityOff = true;
+        if (dockDecoration != null) popSpeech(0f);
         showDockFooter(false);   // back to the bottom, so the tiles fall off the screen and not off the raised dock
         hideGlass();
         hideHero();
@@ -2955,6 +2961,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void setBelow(int level) {
         if (dockFooter == null || belowLevel == level) return;
         belowLevel = level;
+        if (level != 0 && dockDecoration != null) popSpeech(0f);
         placeBelow(false);
     }
 
@@ -3321,6 +3328,45 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private static final long SPEECH_STAYS_MS = 8_000, SPEECH_EVERY_MS = 10 * 60_000;
+    private android.animation.ValueAnimator speechAnimator;
+    private final Runnable speak = this::speak, hush = () -> popSpeech(0f);
+
+    /** The buddy says a roast, which goes away by itself; the next comes ten minutes later, or on the next return Home. */
+    private void speak() {
+        if (!Roast.on || dockDecoration == null || dockDecoration.buddy == null) return;
+        handler.removeCallbacks(speak);
+        handler.removeCallbacks(hush);
+        handler.postDelayed(speak, SPEECH_EVERY_MS);
+        if (gravityOff || belowLevel != 0) return;   // no room for it under the top bar
+        Roast.next();
+        dockDecoration.speech = Roast.line(java.time.LocalDateTime.now());
+        popSpeech(1f);
+        handler.postDelayed(hush, SPEECH_STAYS_MS);
+    }
+
+    private void stopSpeaking() {
+        handler.removeCallbacks(speak);
+        handler.removeCallbacks(hush);
+        if (speechAnimator != null) speechAnimator.cancel();
+        if (dockDecoration != null) dockDecoration.speechPop = 0f;
+        if (grid != null) grid.invalidate();
+    }
+
+    /** Grows the bubble out of his mouth (1), or takes it back (0). */
+    private void popSpeech(float to) {
+        if (speechAnimator != null) speechAnimator.cancel();
+        if (dockDecoration.speechPop == to) return;
+        speechAnimator = android.animation.ValueAnimator.ofFloat(dockDecoration.speechPop, to);
+        speechAnimator.addUpdateListener(a -> {
+            dockDecoration.speechPop = (float) a.getAnimatedValue();
+            grid.invalidate();
+        });
+        speechAnimator.setInterpolator(to > 0f ? new android.view.animation.OvershootInterpolator(1.4f)
+                : new android.view.animation.AccelerateInterpolator());
+        speechAnimator.setDuration(reducedMotion ? 0 : to > 0f ? 320 : 200).start();
+    }
+
     private void updateGreeting() {
         LinearLayout week = findViewById(R.id.weekRow);
         if (week != null) WeekRow.show(week, LocalDate.now().getDayOfWeek(), greeting.getTypeface());   // null in the Hebrew layout
@@ -3364,10 +3410,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.setText(festiveGreeting);
             greeting.setTextColor(liftTowardsWhite(festival.accentColor(), 0.25f));
         } else {
-            String roast = Roast.on ? Roast.line(java.time.LocalDateTime.now()) : "";
-            greeting.setText(!roast.isEmpty() ? roast : greetingName.isEmpty() ? getString(res)
+            greeting.setText(greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
-            greeting.setTextColor(roast.isEmpty() ? greetingColor : 0xFFFFFFFF);
+            greeting.setTextColor(greetingColor);
         }
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));

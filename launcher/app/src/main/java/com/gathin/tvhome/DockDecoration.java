@@ -157,6 +157,39 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private float buddyX, buddyY;
     /** Set while the secret code throws the buddy off the dock. */
     float buddyDrop, buddyTurn;
+    /** What the buddy says, in a bubble beside his head; "" for nothing. */
+    String speech = "";
+    /** The bubble's size as it pops up out of his mouth: 0 is hidden, 1 is there. */
+    float speechPop;
+    private final Paint bubble = new Paint(Paint.ANTI_ALIAS_FLAG), words = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Path outline = new android.graphics.Path();
+
+    void setSpeechFont(android.graphics.Typeface font) {
+        words.setTypeface(font);
+        words.setTextSize(15 * density);
+        words.setColor(0xFF15151A);
+        bubble.setColor(0xF5FFFFFF);
+    }
+
+    private void drawSpeech(Canvas c) {
+        if (speech.isEmpty() || speechPop <= 0f || buddyDrop != 0f) return;
+        float tipX = buddyX - 17 * density, tipY = buddyY - 25 * density;   // just left of his mouth
+        float right = tipX - 9 * density, left = right - words.measureText(speech) - 28 * density;
+        float top = tipY - 19 * density, bottom = tipY + 13 * density, round = 16 * density;
+        outline.rewind();
+        outline.addRoundRect(left, top, right, bottom, round, round, android.graphics.Path.Direction.CW);
+        android.graphics.Path tail = new android.graphics.Path();
+        tail.moveTo(right - 7 * density, tipY - 8 * density);
+        tail.lineTo(tipX, tipY);
+        tail.lineTo(right - 7 * density, tipY + 7 * density);
+        tail.close();
+        outline.op(tail, android.graphics.Path.Op.UNION);
+        c.save();
+        c.scale(speechPop, speechPop, tipX, tipY);
+        c.drawPath(outline, bubble);
+        c.drawText(speech, left + 14 * density, (top + bottom - words.ascent() - words.descent()) / 2f, words);
+        c.restore();
+    }
 
     @Override
     public void onDrawOver(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
@@ -168,5 +201,6 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         buddy.setBounds(0, 0, w, h);
         buddy.draw(c);
         c.restore();
+        drawSpeech(c);
     }
 }

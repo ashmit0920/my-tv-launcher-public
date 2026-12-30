@@ -4,7 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.Random;
 
-/** Theme key roast_mode: the greeting above the clock judges whoever is watching. A new line on every return Home. */
+/** Theme key roast_mode: the dock's buddy judges whoever is watching, in a speech bubble. A new line on every return Home. */
 final class Roast {
     /** Set from the theme by Config. */
     static volatile boolean on;
@@ -57,12 +57,11 @@ final class Roast {
     private Roast() {
     }
 
-    /** The current line, or "" for the ordinary greeting (one time in three, so the roasts land harder). */
+    /** The current line; it stays until next(), or until another part of the day. */
     static String line(LocalDateTime now) {
         String[] lines = lines(now.getHour());
         if (lines != from) {
             from = lines;
-            if (RANDOM.nextInt(3) == 0) return line = "";
             String before = last;
             if (now.getDayOfWeek() == DayOfWeek.MONDAY && RANDOM.nextInt(4) == 0) return line = last = "Monday. And here you are. Again.";
             do line = lines[RANDOM.nextInt(lines.length)]; while (line.equals(before));

@@ -586,13 +586,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // The clock's own white for the date and the line before it, instead of their dimmed whites.
             ((TextView) findViewById(R.id.date)).setTextColor(Color.WHITE);
             findViewById(R.id.clockDivider).setBackgroundColor(Color.WHITE);
-            // Readable over a bright sky too: solid white with a soft shadow for everything in the header.
+            // Readable over a bright sky too: solid white, over a fade that darkens the top of the wallpaper with no edge.
             greetingColor = Color.WHITE;
             for (int id : new int[] {R.id.greeting, R.id.clock, R.id.ampm, R.id.date}) {
-                TextView text = findViewById(id);
-                text.setTextColor(Color.WHITE);
-                text.setShadowLayer(7 * density, 0, density, 0xB0000000);
+                ((TextView) findViewById(id)).setTextColor(Color.WHITE);
             }
+            View fade = new View(this);
+            fade.setBackground(new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[] {0x8C000000, 0x73000000, 0x40000000, 0x14000000, 0x00000000}));
+            View column = (View) findViewById(R.id.topButtons).getParent().getParent();
+            ViewGroup screen = (ViewGroup) column.getParent();
+            screen.addView(fade, screen.indexOfChild(column), new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.round(210 * density)));
         }
         if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
             // Center Hebrew greetings over the numeric time, independent of a visible AM/PM label. The clock's row

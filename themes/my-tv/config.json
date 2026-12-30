@@ -1,5 +1,6 @@
 {
-  "columns": 4,
+  "columns": 6,
+  "tile_shape": "wide",
   "single_row": true,
   "dock_band_all": true,
   "background_color": "#05070C",

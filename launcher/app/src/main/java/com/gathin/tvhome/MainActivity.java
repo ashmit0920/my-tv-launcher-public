@@ -3202,8 +3202,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
         } else if (id == R.id.btnFooterDock) {
             startDockEdit();
-        } else if (id == R.id.btnFooterCalendar) {
-            calendar = CalendarView.open(this);
         }
     }
 
@@ -4360,6 +4358,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
+        // Once the menu has closed and Home has the focus again: its picture is what the calendar blurs.
+        addSettingsMenuRow(rows, popup, R.string.calendar, () -> root.postDelayed(
+                () -> CalendarView.open(this, dialog -> calendar = dialog), 80));
         if (!launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> startActivityForResult(
                 new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
         // Firmware that ships its own settings app next to the AOSP one (Xiaomi China is one): the

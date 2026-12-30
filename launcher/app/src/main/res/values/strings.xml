@@ -112,8 +112,11 @@
     <string name="reorder_not_saved">Couldn\'t save the new order</string>
     <string name="app_library">App Library</string>
     <string name="calendar">Calendar</string>
-    <string name="calendar_year_hint">Arrows choose a month  ·  OK opens it  ·  Back closes</string>
-    <string name="calendar_month_hint">Left and right change the month  ·  Up and down the year  ·  Back shows the whole year</string>
+    <string name="calendar_year_hint">Arrows pick a month  ·  OK opens it  ·  Back closes</string>
+    <string name="calendar_month_hint">Arrows pick a day  ·  Back shows the year</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_holiday">Holiday</string>
+    <string name="calendar_moon">Depends on the moon, may shift by a day</string>
     <string name="library_empty">No launchable apps found</string>
     <string name="library_on_home">On Home</string>
     <string name="library_add_home">Add to Home</string>

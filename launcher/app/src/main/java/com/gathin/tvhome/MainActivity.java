@@ -1616,6 +1616,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Up Up Down Down Left Right Left Right: the tiles, the top buttons and the clock fall off the screen. */
     private void dropEverything() {
         gravityOff = true;
+        showDockFooter(false);   // back to the bottom, so the tiles fall off the screen and not off the raised dock
         hideGlass();
         hideHero();
         fallen.clear();
@@ -3050,7 +3051,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             String roast = Roast.on ? Roast.line(java.time.LocalDateTime.now()) : "";
             greeting.setText(!roast.isEmpty() ? roast : greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
-            greeting.setTextColor(greetingColor);
+            greeting.setTextColor(roast.isEmpty() ? greetingColor : 0xFFFFFFFF);
+            if (Roast.on) greeting.setShadowLayer(6 * density, 0, density, 0xA0000000);
         }
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));

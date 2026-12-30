@@ -23,6 +23,15 @@ public class SecretCodeTest {
     @Test public void tooSlow() { assertEquals(0, hits(2500, U, U, D, D, L, R, L, R)); }
     @Test public void wrong() { assertEquals(0, hits(300, U, U, D, D, L, R, R, L)); }
 
+    @Test public void politeOneTimeInThree() {
+        int polite = 0;
+        for (int i = 0; i < 9000; i++) {
+            Roast.next();
+            if (Roast.line(java.time.LocalDateTime.of(2026, 12, 30, 15, 0)).isEmpty()) polite++;
+        }
+        assertTrue("polite " + polite, polite > 2700 && polite < 3300);
+    }
+
     @Test public void roastsFitTheHeader() {
         for (int h = 0; h < 24; h++) for (String s : Roast.lines(h)) assertTrue(s, s.length() <= 44);
         assertFalse(Roast.lines(3) == Roast.lines(14));

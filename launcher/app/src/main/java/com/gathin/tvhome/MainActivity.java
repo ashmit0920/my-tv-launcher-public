@@ -932,17 +932,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             libraryFromTopBar = true;   // closing it goes back to this button, not to the pill after the last row
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
-        if (Config.liquidFocus) {
-            for (View pill : new View[] {btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings}) liquidPill((TextView) pill);
-        }
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
-        if (Config.liquidFocus) for (View pill : topAppButtons) liquidPill((TextView) pill);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
         if (cfg.wifiStatusColor) {
             wifiPlainTint = btnWifi.getCompoundDrawableTintList();
-            wifiOnlineTint = unfocused(getColorStateList(R.color.pill_icon_online));
+            wifiOnlineTint = getColorStateList(R.color.pill_icon_online);
             if (cfg.wifiStatusWarnings) {
                 wifiNoInternetTint = getColorStateList(R.color.pill_icon_no_internet);
                 wifiOfflineTint = getColorStateList(R.color.pill_icon_offline);
@@ -1488,72 +1484,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Hides the glass when focus leaves the tiles (added in onCreate, removed in onDestroy). */
     private final ViewTreeObserver.OnGlobalFocusChangeListener glassFocusListener = (oldF, newF) -> {
         boolean onTile = newF != null && newF.getId() == R.id.card;
-        if (this.stretchX != null && isPill(newF)) focusGlassOn(newF);
-        else if (!onTile) hideGlass();
+        if (!onTile) hideGlass();
     };
-
-    /** A round button of the top bar or of the row under the dock. */
-    private boolean isPill(View v) {
-        return v != null && (v.getParent() == findViewById(R.id.topButtons) || dockFooter != null && v.getParent() == dockFooter);
-    }
-
-    /** liquid_focus: the button keeps its own look when focused, because the travelling glass lands on it instead. */
-    static void liquidPill(TextView pill) {
-        pill.setBackground(pill.getContext().getDrawable(R.drawable.pill_bg_liquid));
-        pill.setTextColor(Color.WHITE);
-        pill.setCompoundDrawableTintList(unfocused(pill.getCompoundDrawableTintList()));
-    }
-
-    /** The list's ordinary colour in every state. */
-    private static ColorStateList unfocused(ColorStateList tint) {
-        return tint == null || !Config.liquidFocus ? tint : ColorStateList.valueOf(tint.getDefaultColor());
-    }
-
-    /** The round button under the glass, or null while it is on a tile or hidden. */
-    private View glassPill;
-    private final View.OnLayoutChangeListener glassFollows = (v, l, t, r, b, ol, ot, or, ob) -> {
-        if (v == glassPill && (l != ol || r != or)) placeGlassOn(v, false);
-    };
-
-    private void focusGlassOn(View pill) {
-        if (pill.getWidth() == 0) return;
-        if (glassPill != null && glassPill != pill) settlePill(glassPill);
-        glassPill = pill;
-        pill.removeOnLayoutChangeListener(glassFollows);
-        pill.addOnLayoutChangeListener(glassFollows);   // the ones under the dock open out while they have focus
-        placeGlassOn(pill, true);
-    }
-
-    private void settlePill(View pill) {
-        pill.removeOnLayoutChangeListener(glassFollows);
-    }
-
-    private void placeGlassOn(View pill, boolean travel) {
-        Rect r = tileRect;
-        r.set(0, 0, pill.getWidth(), pill.getHeight());
-        root.offsetDescendantRectToMyCoords(pill, r);
-        float grow = 1.5f * density, pad = 6f * density;
-        glass.setButton(true);
-        int w = Math.round(r.width() + 2 * (grow + pad)), h = Math.round(r.height() + 2 * (grow + pad));
-        resizeGlass(w, h, travel);
-        glass.setRadius(r.height() / 2f + grow);
-        glassCardW = -1;   // the next tile fits the glass afresh
-        float x = r.exactCenterX() - w / 2f, y = r.exactCenterY() - h / 2f;
-        glassTargetX = x;
-        glassTargetY = y;
-        if (!glassShown) {
-            springX.cancel();
-            springY.cancel();
-            glass.setTranslationX(x);
-            glass.setTranslationY(y);
-            glass.animate().cancel();
-            glass.animate().alpha(1f).setDuration(80).start();
-            glassShown = true;
-        } else {
-            springX.animateToFinalPosition(x - glassScrollShiftX);
-            springY.animateToFinalPosition(y - glassScrollShift);
-        }
-    }
 
     /** What the glass was, as a multiple of what it is now: it changes size on the way instead of jumping to it. */
     private float morphFromX = 1f, morphFromY = 1f, morph;
@@ -2175,9 +2107,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onTileFocused(int position, View card) {
         showDockFooter(false);
-        if (glassPill != null) settlePill(glassPill);
-        glassPill = null;
-        glass.setButton(false);
         lastFocused = position;
         lastFocusedKey = adapter.keyAt(position);
         // Focus restored before the first layout (cold start): the tile has no size yet, and the glass
@@ -2639,8 +2568,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void hideGlass() {
-        if (glassPill != null) settlePill(glassPill);
-        glassPill = null;
         if (!glassShown) return;
         glassShown = false;
         if (stretchX != null) {
@@ -2917,7 +2844,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override public void onLibraryFocused() {
         showDockFooter(true);
         libraryFocusPending = false;
-        if (stretchX == null) hideGlass();
+        hideGlass();
         hideHero();
     }
 
@@ -3041,7 +2968,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // 23 hearing aid, 26 LE headset, 27 LE speaker: constants newer than minSdk.
             if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == 23 || type == 26 || type == 27) connected = true;
         }
-        btnBluetooth.setCompoundDrawableTintList(connected ? unfocused(getColorStateList(R.color.pill_icon_online)) : bluetoothPlainTint);
+        btnBluetooth.setCompoundDrawableTintList(connected ? getColorStateList(R.color.pill_icon_online) : bluetoothPlainTint);
     }
 
     /** top_bar_apps buttons, in bar order. */

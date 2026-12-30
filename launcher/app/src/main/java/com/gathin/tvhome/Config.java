@@ -439,7 +439,7 @@ final class Config {
 
     /** Theme key tile_shape: wide (16:9, the default), soft (rounder 16:9), pill, square or circle. */
     static volatile String tileShape = "wide";
-    /** Theme key liquid_focus: the highlight stretches as it travels, across tiles and round buttons alike. */
+    /** Theme key liquid_focus: the highlight stretches as it travels along the dock. */
     static volatile boolean liquidFocus;
     /** Theme key dock_buddy. */
     static volatile boolean dockBuddy;

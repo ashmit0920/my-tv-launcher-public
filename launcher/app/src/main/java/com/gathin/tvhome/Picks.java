@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Popular films and series of India's streaming apps (assets/picks.json, from JustWatch), each with a one-word mood. */
+/** Films and series of streaming apps (assets/picks.json, examples to replace), each with a one-word mood. */
 final class Picks {
     private Picks() {
     }

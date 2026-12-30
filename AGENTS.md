@@ -5,6 +5,9 @@ others) working in this repository. People should start with [README.md](README.
 [CONTRIBUTING.md](CONTRIBUTING.md); this file repeats their rules in the form an agent needs, and links
 to them for the detail.
 
+**This is a personal copy.** Read [MY-TV.md](MY-TV.md) first: what was added to CleanYourTV, how to build and install it,
+and the placeholders to fill in. Each added commit is explained in [docs/my-tv-commits.md](docs/my-tv-commits.md).
+
 ## First: which job are you doing?
 
 | You were asked to | Do this |

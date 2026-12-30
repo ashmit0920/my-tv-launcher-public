@@ -977,7 +977,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnVpn.setOnClickListener(v -> openVpnPill());
         btnWifi.setOnLongClickListener(v -> {
-            open(systemIntent(Settings.ACTION_WIFI_SETTINGS));
+            File dir = Config.dir(this);
+            File qr = dir == null ? null : new File(dir, Config.WIFI_QR);
+            if (qr == null || !qr.isFile() || Config.wifiQrName.isEmpty()) {
+                open(systemIntent(Settings.ACTION_WIFI_SETTINGS));
+                return true;
+            }
+            View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
+            LinearLayout rows = panel.findViewById(R.id.rows);
+            PopupWindow popup = glassPopup(panel, (int) (200 * density));
+            addSettingsMenuRow(rows, popup, "Show " + Config.wifiQrName + " QR", () -> showWifiQr(qr));
+            panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            popup.setWidth(Math.max((int) (200 * density), panel.getMeasuredWidth()));
+            dropIn(popup, panel, btnWifi, Gravity.END);
+            rows.getChildAt(0).requestFocus();
             return true;
         });
         launcherSettingsButton = cfg.launcherSettingsButton;
@@ -4505,7 +4518,55 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rows.getChildAt(0).requestFocus();
     }
 
+    /** The network's QR code on a white rounded square, for a guest's phone. Back or OK closes it. */
+    private void showWifiQr(File file) {
+        android.graphics.Bitmap code = android.graphics.BitmapFactory.decodeFile(file.getPath());
+        if (code == null) {
+            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setGravity(Gravity.CENTER);
+        screen.setBackgroundColor(0xCC000000);
+        screen.setFocusable(true);
+        screen.setFocusableInTouchMode(true);
+        ImageView picture = new ImageView(this);
+        android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
+        card.setColor(Color.WHITE);
+        card.setCornerRadius(28 * density);
+        picture.setBackground(card);
+        picture.setClipToOutline(true);
+        picture.setImageBitmap(code);
+        int side = Math.round(320 * density);
+        screen.addView(picture, new LinearLayout.LayoutParams(side, side));
+        TextView name = new TextView(this);
+        name.setText("Scan to join " + Config.wifiQrName);
+        name.setTextColor(Color.WHITE);
+        name.setTextSize(20);
+        name.setTypeface(greeting.getTypeface());
+        name.setPadding(0, Math.round(20 * density), 0, 0);
+        name.setGravity(Gravity.CENTER);
+        screen.addView(name);
+        PopupWindow popup = glassPopup(screen, ViewGroup.LayoutParams.MATCH_PARENT);
+        popup.setHeight(ViewGroup.LayoutParams.MATCH_PARENT);
+        popup.setClippingEnabled(false);
+        boolean[] pressed = {false};   // the OK that opened it is still on its way up
+        screen.setOnKeyListener((v, key, event) -> {
+            if (!isOkKey(key)) return false;
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) pressed[0] = true;
+            else if (event.getAction() == KeyEvent.ACTION_UP && pressed[0]) popup.dismiss();
+            return true;
+        });
+        popup.showAtLocation(root, Gravity.CENTER, 0, 0);
+        screen.requestFocus();
+    }
+
     private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int title, Runnable action) {
+        addSettingsMenuRow(rows, popup, getString(title), action);
+    }
+
+    private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, CharSequence title, Runnable action) {
         View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
         row.findViewById(R.id.icon).setVisibility(View.GONE);
         row.findViewById(R.id.dot).setVisibility(View.GONE);

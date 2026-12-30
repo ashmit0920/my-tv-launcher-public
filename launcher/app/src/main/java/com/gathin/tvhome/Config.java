@@ -443,6 +443,9 @@ final class Config {
     static volatile boolean liquidFocus;
     /** Theme key continue_row: see ContinueRow. */
     static volatile boolean continueRow;
+    /** Theme key wifi_qr_name: the network whose QR code (wifi-qr.png beside config.json) guests may scan. */
+    static volatile String wifiQrName = "";
+    static final String WIFI_QR = "wifi-qr.png";
     /** Theme key dock_buddy. */
     static volatile boolean dockBuddy;
 
@@ -725,6 +728,7 @@ final class Config {
         dockBuddy = json != null && bool(json, "dock_buddy", false);
         liquidFocus = json != null && bool(json, "liquid_focus", false);
         continueRow = json != null && bool(json, "continue_row", false);
+        wifiQrName = json == null ? "" : string(json, "wifi_qr_name", "");
         tileShape = json == null ? "wide" : string(json, "tile_shape", "wide");
         if (iconShape()) uniformTiles = true;   // square and circle show the app's icon, not its wide banner
         // A top-bar app is moved there, not copied: it leaves the grid.

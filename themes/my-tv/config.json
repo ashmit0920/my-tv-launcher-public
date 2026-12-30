@@ -8,6 +8,7 @@
   "reduced_motion": true,
   "focus_overshoot": false,
   "continue_row": true,
+  "wifi_qr_name": "Your_WiFi_Name",
   "dock_buddy": true,
   "roast_mode": true,
   "greeting_name": "Your Name!",

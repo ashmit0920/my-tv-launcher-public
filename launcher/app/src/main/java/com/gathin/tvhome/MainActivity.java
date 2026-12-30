@@ -2772,9 +2772,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
         } else if (id == R.id.btnFooterDock) {
             startDockEdit();
-        } else if (id == R.id.btnFooterStore) {
-            Intent store = getPackageManager().getLeanbackLaunchIntentForPackage("com.android.vending");
-            if (store != null) open(store);
         }
     }
 

@@ -851,6 +851,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 grid.post(() -> {
                     continueRow.setInset(edge);
                     suggestedRow.setInset(edge);
+                    // The app's name starts at the first tile's edge too.
+                    Rect first = new Rect(edge, 0, edge, 0);
+                    root.offsetDescendantRectToMyCoords(grid, first);
+                    ViewGroup.MarginLayoutParams name = (ViewGroup.MarginLayoutParams) hero.getLayoutParams();
+                    if (name.getMarginStart() != first.left) {
+                        name.setMarginStart(first.left);
+                        hero.setLayoutParams(name);
+                    }
                 });
             }
             int dockRow = itemH + (int) (AppAdapter.DOCK_EXTRA_DP * density);   // item height plus DockDecoration offsets
@@ -2398,6 +2406,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** The shelf's text for this dock app: its name and, on the cinematic shelf, "Last opened" and the dots. */
     private void fillHero(int position, String label) {
         heroName.setText(label);
+        // Large letters begin a little inside their box: take that off, so the ink is what lines up with the tile.
+        Rect ink = new Rect();
+        heroName.getPaint().getTextBounds(label, 0, label.length(), ink);
+        heroName.setTranslationX(-ink.left);
         if (!cinematic) return;
         updateHeroMeta(position);
         updateHeroDots(position);

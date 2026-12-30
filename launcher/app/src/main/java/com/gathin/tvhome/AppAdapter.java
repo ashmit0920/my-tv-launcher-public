@@ -521,6 +521,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         CharSequence name = pill.getText();
         int round = Math.round(42 * density), pad = Math.round(10 * density);
         pill.setContentDescription(name);
+        if (Config.liquidFocus) MainActivity.liquidPill(pill);
         pill.setSingleLine(true);
         pill.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         pill.setPaddingRelative(pad, pill.getPaddingTop(), pad, pill.getPaddingBottom());

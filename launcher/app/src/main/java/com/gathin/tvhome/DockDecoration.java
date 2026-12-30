@@ -163,7 +163,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         if (buddy == null || buddyY == 0) return;
         int w = buddy.getIntrinsicWidth(), h = buddy.getIntrinsicHeight();
         c.save();
-        c.translate(buddyX - w / 2f, buddyY - h * 92f / 130f + buddyDrop);   // the seat is 92/130 down the picture
+        c.translate(buddyX - w / 2f, buddyY - h * 0.55f + buddyDrop);   // the seat is just over halfway down the picture
         c.rotate(buddyTurn, w / 2f, h / 2f);
         buddy.setBounds(0, 0, w, h);
         buddy.draw(c);

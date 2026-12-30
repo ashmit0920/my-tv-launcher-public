@@ -34,17 +34,19 @@ final class WeatherStrip extends View {
 
     private final float density = getResources().getDisplayMetrics().density;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF box = new RectF();
     private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
             medium = getResources().getFont(R.font.outfit_medium);
     private final SharedPreferences kept = getContext().getSharedPreferences("weather", Context.MODE_PRIVATE);
     private final String city, address;
+    /** As the first of the three cards instead of the whole strip. */
+    private final boolean card;
     private Weather weather;
     private long tried;
     private boolean fetching;
 
-    WeatherStrip(Context context, String city, double latitude, double longitude) {
+    WeatherStrip(Context context, String city, double latitude, double longitude, boolean card) {
         super(context);
+        this.card = card;
         this.city = city;
         // Two decimals: the city, about a kilometre, and nothing nearer.
         address = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
@@ -124,21 +126,12 @@ final class WeatherStrip extends View {
         ZoneId zone = ZoneId.systemDefault();
         canvas.scale(density, density);
         float width = getWidth() / density;
-        box.set(0.5f, 0.5f, width - 0.5f, HEIGHT - 0.5f);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0x59080A12);   // keeps the small figures readable over a bright photo
-        canvas.drawRoundRect(box, 30, 30, paint);
-        paint.setColor(WHITE);
-        paint.setShader(new LinearGradient(0, 0, 0, HEIGHT, 0x24FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(box, 30, 30, paint);
-        paint.setShader(null);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1);
-        paint.setColor(0x38FFFFFF);
-        canvas.drawRoundRect(box, 30, 30, paint);
-        paint.setStyle(Paint.Style.FILL);
-
         paint.setTextAlign(Paint.Align.LEFT);
+        if (card) {
+            drawCard(canvas, width, now, hour, zone);
+            return;
+        }
+        glass(canvas, paint, width, HEIGHT, 30);
         icon(canvas, hour, 28, 24, 44);
         String degrees = weather.degrees(now) + "°";
         text(canvas, degrees, 86, 64, 52, thin, WHITE);
@@ -164,6 +157,43 @@ final class WeatherStrip extends View {
             icon(canvas, at, middle - 12, 33, 24);
             text(canvas, Math.round(weather.temperature[at]) + "°", middle, 76, 15, medium, WHITE);
         }
+    }
+
+    private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
+        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND);
+        text(canvas, city, 22, 33, 14, medium, 0xFF8FD0FF);
+        text(canvas, weather.degrees(now) + "°", 20, 90, 56, thin, WHITE);
+        icon(canvas, hour, width - 86, 34, 64);
+        text(canvas, Weather.words(weather.code[hour], weather.day[hour]), 22, 114, 15, medium, WHITE);
+        int[] range = weather.range(now, zone);
+        String line = "High " + range[1] + "° · Low " + range[0] + "°";
+        // Worth knowing before it comes: fog, rain, snow or a storm in the next twelve hours.
+        if (weather.code[hour] < 45) {
+            for (int i = hour + 1; i <= hour + 12 && i < weather.code.length; i++) {
+                if (weather.code[i] < 45) continue;
+                int clock = Instant.ofEpochMilli(weather.start + i * Weather.HOUR).atZone(zone).getHour();
+                line += " · " + Weather.words(weather.code[i], true) + " " + (clock % 12 == 0 ? 12 : clock % 12) + (clock < 12 ? " AM" : " PM");
+                break;
+            }
+        }
+        text(canvas, line, 22, 133, 13, regular, DIM);
+    }
+
+    /** The dock's glass, over a tint that keeps small words readable on a bright photo. */
+    static void glass(Canvas canvas, Paint paint, float width, float height, float round) {
+        RectF box = new RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x59080A12);
+        canvas.drawRoundRect(box, round, round, paint);
+        paint.setColor(WHITE);
+        paint.setShader(new LinearGradient(0, 0, 0, height, 0x24FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(box, round, round, paint);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1);
+        paint.setColor(0x38FFFFFF);
+        canvas.drawRoundRect(box, round, round, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     private void icon(Canvas canvas, int hour, float left, float top, int size) {

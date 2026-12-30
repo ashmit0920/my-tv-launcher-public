@@ -26,6 +26,13 @@ public class CalendarViewTest {
         assertEquals(LocalDate.of(2027, 1, 8), CalendarView.move(first, KeyEvent.KEYCODE_DPAD_DOWN, true));
     }
 
+    @Test public void nextHoliday() {
+        assertEquals(LocalDate.of(2027, 1, 1), Holidays.next(LocalDate.of(2026, 12, 30)));
+        assertEquals(LocalDate.of(2027, 1, 26), Holidays.next(LocalDate.of(2027, 1, 26)));
+        assertEquals(LocalDate.of(2027, 2, 11), Holidays.next(LocalDate.of(2027, 1, 27)));
+        assertNull(Holidays.next(LocalDate.of(2027, 12, 26)));
+    }
+
     @Test public void holidays() {
         assertEquals("Diwali", Holidays.on(LocalDate.of(2027, 10, 29)));
         assertEquals("Republic Day", Holidays.on(LocalDate.of(2027, 1, 26)));

@@ -315,6 +315,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (isDestroyed()) return;
                 continueRow.show(rows.started, continueFont);
                 suggestedRow.show(rows.suggested, continueFont);
+                if (homeCards != null) homeCards.setPool(rows.pool);
             });
         }, "ContinueRow").start();
     }
@@ -788,12 +789,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             dockDecoration.setSpeechFont(getResources().getFont(R.font.outfit_medium));
         }
         if (!Config.weatherCity.isEmpty() && singleRow) {
-            weatherStrip = new WeatherStrip(this, Config.weatherCity, Config.weatherLatitude, Config.weatherLongitude);
+            weatherStrip = new WeatherStrip(this, Config.weatherCity, Config.weatherLatitude, Config.weatherLongitude, Config.homeCards);
+            overDock = weatherStrip;
+            if (Config.homeCards) overDock = homeCards = new HomeCards(this, weatherStrip, cardsListener());
             FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    Math.round(WeatherStrip.HEIGHT * density), Gravity.TOP);
+                    Math.round((homeCards != null ? HomeCards.HEIGHT : WeatherStrip.HEIGHT) * density), Gravity.TOP);
             place.leftMargin = place.rightMargin = Math.round(57 * density);
-            place.topMargin = Math.round(150 * density);
-            root.addView(weatherStrip, root.indexOfChild(findViewById(R.id.hero)), place);   // under the dock and its names
+            place.topMargin = Math.round((homeCards != null ? 126 : 150) * density);
+            root.addView(overDock, root.indexOfChild(findViewById(R.id.hero)), place);   // under the dock and its names
         }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
@@ -1084,6 +1087,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (homeCards != null) return homeCards.focusFrom(0);
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
@@ -1504,6 +1508,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onPause();
         endSecret(false);
         stopSpeaking();
+        if (homeCards != null) homeCards.stop();
         resumed = false;
         inFront = false;
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
@@ -1837,7 +1842,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; week != null && i < week.getChildCount(); i++) header.add(week.getChildAt(i));
         header.add(findViewById(R.id.date));
         header.add(findViewById(R.id.greeting));
-        if (weatherStrip != null) header.add(weatherStrip);
+        if (homeCards != null) for (int i = 0; i < homeCards.getChildCount(); i++) header.add(homeCards.getChildAt(i));
+        else if (weatherStrip != null) header.add(weatherStrip);
         for (View view : header) {
             if (view.getVisibility() != View.VISIBLE) continue;
             fallen.add(view);
@@ -2913,7 +2919,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // One row: Up leaves for the top bar, Down has nowhere to go, and Left/Right walk the whole row,
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
             // Named, not left to the focus search: the rows waiting out of sight under the dock lie in between.
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return focusTopBar();
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                View tile = getCurrentFocus();
+                if (homeCards == null || tile == null || reordering) return focusTopBar();
+                int[] place = new int[2];
+                tile.getLocationInWindow(place);
+                return homeCards.focusFrom(place[0] + tile.getWidth() / 2f);
+            }
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 if (dockFooter != null && !reordering && (continueRow == null || !continueRow.focusCard() && !suggestedRow.focusCard())) focusLibrary();
                 return true;
@@ -2968,13 +2980,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private WeatherStrip weatherStrip;
+    private HomeCards homeCards;
+    /** The weather's strip, or the three cards. */
+    private View overDock;
+
+    private HomeCards.Listener cardsListener() {
+        return new HomeCards.Listener() {
+            @Override public void onCardFocused(View card, float radius) {
+                libraryFocusPending = false;
+                glassOnCard(card, radius);
+            }
+
+            @Override public void onLeave(boolean up) {
+                if (!up || !focusTopBar()) focusTile(lastFocused);
+            }
+
+            @Override public void onOpen(Intent intent) {
+                open(intent);
+            }
+
+            @Override public void onCalendar() {
+                CalendarView.open(MainActivity.this, dialog -> calendar = dialog);
+            }
+        };
+    }
 
     private void setBelow(int level) {
         if (dockFooter == null || belowLevel == level) return;
         belowLevel = level;
         if (level != 0 && dockDecoration != null) popSpeech(0f);
         // The dock comes up to where the weather is.
-        if (weatherStrip != null) weatherStrip.animate().alpha(level == 0 ? 1f : 0f).setStartDelay(0).setDuration(animations ? 150 : 0).start();
+        if (overDock != null) overDock.animate().alpha(level == 0 ? 1f : 0f).setStartDelay(0).setDuration(animations ? 150 : 0).start();
         placeBelow(false);
     }
 
@@ -3428,6 +3464,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.setTextColor(greetingColor);
         }
         if (weatherStrip != null) weatherStrip.tick();
+        if (homeCards != null) homeCards.tick();
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));
     }

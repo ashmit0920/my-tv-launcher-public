@@ -100,7 +100,7 @@ final class ContinueRow extends LinearLayout {
         boolean had = cards.hasFocus();
         cards.removeAllViews();
         for (WatchNextItem item : items) {
-            Intent open = intent(item);
+            Intent open = intent(getContext(), item);
             if (open != null) cards.addView(card(item, open, font));
         }
         setVisibility(cards.getChildCount() == 0 ? GONE : VISIBLE);
@@ -217,9 +217,9 @@ final class ContinueRow extends LinearLayout {
     }
 
     /** The app's own link to the title, held to that app: a row in the shared table cannot start anything else. */
-    private Intent intent(WatchNextItem item) {
+    static Intent intent(Context context, WatchNextItem item) {
         if (!WatchLaunch.validPackage(item.packageName)) return null;
-        PackageManager pm = getContext().getPackageManager();
+        PackageManager pm = context.getPackageManager();
         if (item.intentUri != null) {
             try {
                 Uri uri = Uri.parse(item.intentUri);

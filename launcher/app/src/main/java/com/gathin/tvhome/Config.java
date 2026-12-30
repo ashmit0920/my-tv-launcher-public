@@ -449,6 +449,8 @@ final class Config {
     /** Theme keys weather_city, weather_latitude and weather_longitude; no city, no weather. */
     static volatile String weatherCity = "";
     static volatile double weatherLatitude, weatherLongitude;
+    /** Theme key home_cards: three cards over the dock in place of the weather's strip. */
+    static volatile boolean homeCards;
     /** Theme key dock_buddy. */
     static volatile boolean dockBuddy;
 
@@ -729,6 +731,7 @@ final class Config {
         }
         Roast.on = json != null && bool(json, "roast_mode", false);
         dockBuddy = json != null && bool(json, "dock_buddy", false);
+        homeCards = json != null && bool(json, "home_cards", false);
         weatherCity = json == null ? "" : string(json, "weather_city", "").trim();
         weatherLatitude = json == null ? 0 : json.optDouble("weather_latitude", 0);
         weatherLongitude = json == null ? 0 : json.optDouble("weather_longitude", 0);

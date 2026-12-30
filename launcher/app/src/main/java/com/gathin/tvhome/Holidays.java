@@ -30,6 +30,13 @@ final class Holidays {
     private Holidays() {
     }
 
+    /** The first holiday from this day on, itself included; null after the last one listed. */
+    static LocalDate next(LocalDate day) {
+        LocalDate next = null;
+        for (LocalDate each : DAYS.keySet()) if (!each.isBefore(day) && (next == null || each.isBefore(next))) next = each;
+        return next;
+    }
+
     /** What the day is, or null. */
     static String on(LocalDate day) {
         return DAYS.get(day);

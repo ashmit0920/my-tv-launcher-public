@@ -9,6 +9,7 @@
   "focus_overshoot": false,
   "continue_row": true,
   "wifi_qr_name": "Your_WiFi_Name",
+  "home_cards": true,
   "weather_city": "Your City",
   "weather_latitude": 0.0,
   "weather_longitude": 0.0,

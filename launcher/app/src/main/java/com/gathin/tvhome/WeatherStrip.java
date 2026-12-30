@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -39,12 +40,17 @@ final class WeatherStrip extends View {
     private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
             medium = getResources().getFont(R.font.outfit_medium);
     private final SharedPreferences kept = getContext().getSharedPreferences("weather", Context.MODE_PRIVATE);
-    private final String city, address;
+    private final String city, address, airAddress;
+    private Air air;
+    private final WeatherSky sky = new WeatherSky();
+    /** The sky moves; off with the launcher's animations. */
+    private boolean moving;
     /** As the first of the three cards instead of the whole strip. */
     private final boolean card;
     /** The card's size: 0 as one of three, 1 as the whole strip. */
     private float open;
     private Weather weather;
+    private final Path curve = new Path();
     private long tried;
     private boolean fetching;
 
@@ -54,8 +60,13 @@ final class WeatherStrip extends View {
         this.city = city;
         // Two decimals: the city, about a kilometre, and nothing nearer.
         address = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
-                + "&hourly=temperature_2m,weather_code,is_day&timeformat=unixtime&timezone=auto&forecast_days=4", latitude, longitude);
-        if (address.equals(kept.getString("address", ""))) weather = read(kept.getString("forecast", ""));
+                + "&hourly=temperature_2m,apparent_temperature,weather_code,is_day&timeformat=unixtime&timezone=auto&past_days=1&forecast_days=4", latitude, longitude);
+        airAddress = String.format(Locale.US, "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f"
+                + "&hourly=pm2_5,pm10&timeformat=unixtime&timezone=auto&past_days=1&forecast_days=4", latitude, longitude);
+        if (address.equals(kept.getString("address", ""))) {
+            weather = read(kept.getString("forecast", ""));
+            air = readAir(kept.getString("air", ""));
+        }
         tick();
     }
 
@@ -69,19 +80,21 @@ final class WeatherStrip extends View {
         fetching = true;
         tried = now;
         new Thread(() -> {
-            String text = fetch();
+            String text = fetch(address), dust = card ? fetch(airAddress) : "";
             Weather fresh = read(text);
-            if (fresh != null) kept.edit().putString("address", address).putString("forecast", text).putLong("fetched", now).apply();
+            Air freshAir = readAir(dust);
+            if (fresh != null) kept.edit().putString("address", address).putString("forecast", text).putString("air", dust).putLong("fetched", now).apply();
             post(() -> {
                 fetching = false;
                 if (fresh == null) return;
                 weather = fresh;
+                air = freshAir;
                 tick();
             });
         }, "weather").start();
     }
 
-    private String fetch() {
+    private static String fetch(String address) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(address).openConnection();
@@ -105,21 +118,47 @@ final class WeatherStrip extends View {
     private static Weather read(String text) {
         try {
             JSONObject hourly = new JSONObject(text).getJSONObject("hourly");
-            JSONArray time = hourly.getJSONArray("time"), degrees = hourly.getJSONArray("temperature_2m"),
+            JSONArray time = hourly.getJSONArray("time"), degrees = hourly.getJSONArray("temperature_2m"), felt = hourly.getJSONArray("apparent_temperature"),
                     codes = hourly.getJSONArray("weather_code"), days = hourly.getJSONArray("is_day");
             int n = time.length();
-            double[] temperature = new double[n];
+            double[] temperature = new double[n], feels = new double[n];
             int[] code = new int[n];
             boolean[] day = new boolean[n];
             for (int i = 0; i < n; i++) {
                 temperature[i] = degrees.getDouble(i);
+                feels[i] = felt.getDouble(i);
                 code[i] = codes.getInt(i);
                 day[i] = days.getInt(i) == 1;
             }
-            return n == 0 ? null : new Weather(time.getLong(0) * 1000, temperature, code, day);
+            return n == 0 ? null : new Weather(time.getLong(0) * 1000, temperature, feels, code, day);
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static Air readAir(String text) {
+        try {
+            JSONObject hourly = new JSONObject(text).getJSONObject("hourly");
+            JSONArray time = hourly.getJSONArray("time"), a = hourly.getJSONArray("pm2_5"), b = hourly.getJSONArray("pm10");
+            double[] fine = new double[time.length()], coarse = new double[time.length()];
+            for (int i = 0; i < fine.length; i++) {
+                fine[i] = a.optDouble(i);
+                coarse[i] = b.optDouble(i);
+            }
+            return fine.length == 0 ? null : new Air(time.getLong(0) * 1000, fine, coarse);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    void setMoving(boolean moving) {
+        this.moving = moving;
+        invalidate();
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) invalidate();   // moves on
     }
 
     void setOpen(float open) {
@@ -151,27 +190,61 @@ final class WeatherStrip extends View {
         }
         glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND, HomeCards.BLUE, isFocused());
         float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f;
+        WeatherSky.Kind kind = WeatherSky.kind(weather.code[hour], weather.day[hour], weather.lowSun(now));
+        sky.draw(canvas, kind, weather.code[hour] == 2, width, HomeCards.HEIGHT, HomeCards.ROUND, moving ? now % 86_400_000 : 0);
         drawCard(canvas, small, now, hour, zone);
+        if (moving && hasWindowFocus()) postInvalidateDelayed(open > 0 && open < 1 ? 0 : kind.pause);
         if (open < 0.3f) return;
         // The hours come in to its right as it opens.
         int layer = canvas.saveLayerAlpha(0, 0, width, HomeCards.HEIGHT, Math.round(255 * (open - 0.3f) / 0.7f));
         canvas.clipRect(0, 0, width - 10, HomeCards.HEIGHT);
+        drawHours(canvas, small, now, zone);
+        canvas.restoreToCount(layer);
+        paint.setTextAlign(Paint.Align.LEFT);
+    }
+
+    /** What the open card adds: the one useful line, tomorrow from the evening on, the hours, and their temperatures as a curve. */
+    private void drawHours(Canvas canvas, float small, long now, ZoneId zone) {
+        float left = small + 30, right = HomeCards.WIDTH - 24;
         paint.setColor(0x33FFFFFF);
-        canvas.drawRect(small + 6, 28, small + 7, HomeCards.HEIGHT - 28, paint);
+        canvas.drawRect(small + 6, 24, small + 7, HomeCards.HEIGHT - 24, paint);
+        text(canvas, weather.line(now, zone), left, 33, 15, medium, WHITE);
+        if (Instant.ofEpochMilli(now).atZone(zone).getHour() >= 17 && weather.at(now + 24 * Weather.HOUR) >= 0) {
+            int[] tomorrow = weather.range(now + 24 * Weather.HOUR, zone);
+            paint.setTextAlign(Paint.Align.RIGHT);
+            text(canvas, "Tomorrow  " + tomorrow[1] + "° / " + tomorrow[0] + "°", right, 33, 14, regular, 0xD9FFFFFF);
+        }
         paint.setTextAlign(Paint.Align.CENTER);
         long mark = Weather.nextMark(now, zone);
-        float from = small + 54, step = (HomeCards.WIDTH - 50 - from) / (MARKS - 1);
+        float from = left + 18, step = (right - 22 - from) / (MARKS - 1);
+        int first = weather.at(mark), last = first < 0 ? -1 : Math.min(first + 3 * (MARKS - 1), weather.temperature.length - 1);
+        double low = Double.MAX_VALUE, high = -Double.MAX_VALUE;
+        for (int i = first; i >= 0 && i <= last; i++) {
+            low = Math.min(low, weather.temperature[i]);
+            high = Math.max(high, weather.temperature[i]);
+        }
+        curve.reset();
+        for (int i = first; i >= 0 && i <= last; i++) {
+            float x = from + (i - first) * step / 3, y = 136 - 18 * (float) ((weather.temperature[i] - low) / Math.max(4, high - low));
+            if (i == first) curve.moveTo(x, y);
+            else curve.lineTo(x, y);
+        }
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(2);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setColor(0xCCFFFFFF);
+        canvas.drawPath(curve, paint);
+        paint.setStyle(Paint.Style.FILL);
         for (int i = 0; i < MARKS; i++, mark += 3 * Weather.HOUR) {
             int at = weather.at(mark);
             if (at < 0) break;
             float middle = from + i * step;
-            int clock = Instant.ofEpochMilli(mark).atZone(zone).getHour();
-            text(canvas, (clock % 12 == 0 ? 12 : clock % 12) + (clock < 12 ? " AM" : " PM"), middle, 42, 14, regular, DIM);
-            icon(canvas, at, middle - 18, 55, 36);
-            text(canvas, Math.round(weather.temperature[at]) + "°", middle, 121, 20, medium, WHITE);
+            text(canvas, Weather.clock(mark, zone), middle, 58, 12, regular, 0xBFFFFFFF);
+            icon(canvas, at, middle - 13, 64, 26);
+            text(canvas, Math.round(weather.temperature[at]) + "°", middle, 109, 15, medium, WHITE);
+            canvas.drawCircle(middle, 136 - 18 * (float) ((weather.temperature[at] - low) / Math.max(4, high - low)), 2.6f, paint);
         }
-        canvas.restoreToCount(layer);
-        paint.setTextAlign(Paint.Align.LEFT);
     }
 
     private void drawStrip(Canvas canvas, float width, long now, int hour, ZoneId zone) {
@@ -203,22 +276,23 @@ final class WeatherStrip extends View {
     }
 
     private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
-        text(canvas, city, 22, 33, 14, medium, isFocused() ? GlassView.lift(HomeCards.BLUE, 0.6f) : HomeCards.BLUE);
+        text(canvas, city, 22, 33, 14, medium, GlassView.lift(HomeCards.BLUE, 0.6f));
         text(canvas, weather.degrees(now) + "°", 20, 90, 56, thin, WHITE);
-        icon(canvas, hour, width - 86, 34, 64);
-        text(canvas, Weather.words(weather.code[hour], weather.day[hour]), 22, 114, 15, medium, WHITE);
+        int index = air == null ? -1 : air.index(now);
+        icon(canvas, hour, width - 84, index < 0 ? 34 : 46, index < 0 ? 64 : 56);
+        text(canvas, Weather.words(weather.code[hour], weather.day[hour]) + ", feels like " + weather.feels(now) + "°", 22, 114, 15, medium, WHITE);
         int[] range = weather.range(now, zone);
-        String line = "High " + range[1] + "° · Low " + range[0] + "°";
-        // Worth knowing before it comes: fog, rain, snow or a storm in the next twelve hours.
-        if (weather.code[hour] < 45) {
-            for (int i = hour + 1; i <= hour + 12 && i < weather.code.length; i++) {
-                if (weather.code[i] < 45) continue;
-                int clock = Instant.ofEpochMilli(weather.start + i * Weather.HOUR).atZone(zone).getHour();
-                line += " · " + Weather.words(weather.code[i], true) + " " + (clock % 12 == 0 ? 12 : clock % 12) + (clock < 12 ? " AM" : " PM");
-                break;
-            }
-        }
-        text(canvas, line, 22, 133, 13, regular, DIM);
+        text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 22, 133, 13, regular, 0xBFFFFFFF);
+        if (index < 0) return;
+        String words = "AQI " + index + " · " + Air.words(index);
+        paint.setTypeface(medium);
+        paint.setTextSize(12);
+        float from = width - 18 - paint.measureText(words) - 30;
+        paint.setColor(0x73000000);
+        canvas.drawRoundRect(from, 17, width - 18, 39, 11, 11, paint);
+        paint.setColor(Air.color(index));
+        canvas.drawCircle(from + 12, 28, 4, paint);
+        text(canvas, words, from + 21, 32.3f, 12, medium, WHITE);
     }
 
     /** The dock's glass, white or stained, and when lit with its colour deep and glowing from the top left, over a tint that keeps small words readable on a bright photo. */

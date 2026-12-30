@@ -806,6 +806,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         if (!Config.weatherCity.isEmpty() && singleRow) {
             weatherStrip = new WeatherStrip(this, Config.weatherCity, Config.weatherLatitude, Config.weatherLongitude, Config.homeCards);
+            weatherStrip.setMoving(animations);
             overDock = weatherStrip;
             if (Config.homeCards) overDock = homeCards = new HomeCards(this, weatherStrip, cardsListener());
             FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

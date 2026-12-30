@@ -43,6 +43,50 @@ public class WeatherTest {
         assertTrue(Weather.due(at(30, 17, 0), at(31, 2, 0), INDIA));
     }
 
+    @Test public void saysTheOneUsefulThing() {
+        double[] t = new double[72];
+        for (int i = 0; i < 72; i++) t[i] = i < 24 ? 14 : 10;
+        int[] code = new int[72];
+        Weather w = new Weather(at(29, 0, 0), t, code, new boolean[72]);
+        assertEquals("4° colder than yesterday", w.line(at(30, 8, 0), INDIA));
+        assertEquals("About the same as yesterday", w.line(at(31, 8, 0), INDIA));
+        code[24 + 18] = 61;
+        assertEquals("Rain at 6 PM", w.line(at(30, 8, 20), INDIA));
+        for (int i = 24; i < 33; i++) code[i] = 45;
+        assertEquals("Fog until 9 AM", w.line(at(30, 7, 20), INDIA));
+        for (int i = 24; i < 72; i++) code[i] = 45;
+        assertEquals("Fog for the rest of the day", w.line(at(30, 7, 20), INDIA));
+    }
+
+    @Test public void knowsALowSun() {
+        boolean[] day = new boolean[48];
+        for (int i = 7; i < 18; i++) day[i] = true;
+        Weather w = new Weather(at(30, 0, 0), new double[48], new int[48], day);
+        assertTrue(w.lowSun(at(30, 7, 10)));
+        assertTrue(w.lowSun(at(30, 17, 30)));
+        assertFalse(w.lowSun(at(30, 12, 0)));
+        assertFalse(w.lowSun(at(30, 23, 0)));
+        assertEquals(WeatherSky.Kind.LOW_SUN, WeatherSky.kind(0, true, true));
+        assertEquals(WeatherSky.Kind.FOG, WeatherSky.kind(45, false, true));
+        assertEquals(WeatherSky.Kind.NIGHT, WeatherSky.kind(1, false, false));
+    }
+
+    @Test public void readsTheAirAsIndiaDoes() {
+        double[] fine = new double[48], coarse = new double[48];
+        java.util.Arrays.fill(fine, 120);
+        java.util.Arrays.fill(coarse, 100);
+        Air air = new Air(at(30, 0, 0), fine, coarse);
+        assertEquals(300, air.index(at(30, 23, 0)));
+        assertEquals("Poor", Air.words(300));
+        assertEquals("Very poor", Air.words(301));
+        assertEquals("Severe", Air.words(500));
+        assertEquals(-1, air.index(at(30, 5, 0)));   // too few hours for a day's mean
+        java.util.Arrays.fill(fine, Double.NaN);
+        assertEquals(100, air.index(at(30, 23, 0)));
+        java.util.Arrays.fill(coarse, 900);
+        assertEquals(500, air.index(at(30, 23, 0)));
+    }
+
     @Test public void words() {
         assertEquals("Sunny", Weather.words(0, true));
         assertEquals("Clear night", Weather.words(1, false));

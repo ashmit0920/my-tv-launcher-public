@@ -10,10 +10,17 @@ final class Weather {
     /** The first hour, and each hour's temperature, WMO weather code and daylight from there. */
     final long start;
     final double[] temperature;
+    /** What it feels like, by the hour. */
+    final double[] feels;
     final int[] code;
     final boolean[] day;
 
     Weather(long start, double[] temperature, int[] code, boolean[] day) {
+        this(start, temperature, temperature, code, day);
+    }
+
+    Weather(long start, double[] temperature, double[] feels, int[] code, boolean[] day) {
+        this.feels = feels;
         this.start = start;
         this.temperature = temperature;
         this.code = code;
@@ -28,9 +35,51 @@ final class Weather {
 
     /** The temperature between two whole hours. */
     int degrees(long time) {
-        int i = at(time), next = Math.min(i + 1, temperature.length - 1);
+        return (int) Math.round(between(temperature, time));
+    }
+
+    int feels(long time) {
+        return (int) Math.round(between(feels, time));
+    }
+
+    private double between(double[] values, long time) {
+        int i = at(time), next = Math.min(i + 1, values.length - 1);
         double part = (time - start - i * HOUR) / (double) HOUR;
-        return (int) Math.round(temperature[i] + (temperature[next] - temperature[i]) * part);
+        return values[i] + (values[next] - values[i]) * part;
+    }
+
+    /** Within an hour and a quarter of sunrise or sunset. */
+    boolean lowSun(long time) {
+        int before = at(time - HOUR * 5 / 4), after = at(time + HOUR * 5 / 4);
+        return before >= 0 && after >= 0 && day[before] != day[after];
+    }
+
+    /** The one thing to know: when the bad weather ends, or comes within twelve hours, or how today compares with yesterday. */
+    String line(long time, ZoneId zone) {
+        int now = at(time);
+        if (now < 0) return "";
+        String wet = foul(code[now]);
+        for (int i = now + 1; i < code.length && i <= now + (wet == null ? 12 : 18); i++) {
+            String then = foul(code[i]);
+            if (wet == null && then != null) return then + " at " + clock(start + i * HOUR, zone);
+            if (wet != null && then == null) return wet + " until " + clock(start + i * HOUR, zone);
+        }
+        if (wet != null) return wet + " for the rest of the day";
+        int yesterday = at(time - 24 * HOUR);
+        if (yesterday < 0) return "";
+        int warmer = degrees(time) - degrees(time - 24 * HOUR);
+        return Math.abs(warmer) < 2 ? "About the same as yesterday" : Math.abs(warmer) + "° " + (warmer > 0 ? "warmer" : "colder") + " than yesterday";
+    }
+
+    private static String foul(int code) {
+        if (code < 45) return null;
+        String words = words(code, true);
+        return words.equals("Foggy") ? "Fog" : words;
+    }
+
+    static String clock(long time, ZoneId zone) {
+        int hour = Instant.ofEpochMilli(time).atZone(zone).getHour();
+        return (hour % 12 == 0 ? 12 : hour % 12) + (hour < 12 ? " AM" : " PM");
     }
 
     /** The day's lowest and highest. */

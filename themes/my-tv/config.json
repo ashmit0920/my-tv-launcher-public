@@ -1,0 +1,12 @@
+{
+  "columns": 5,
+  "background_color": "#05070C",
+  "wallpaper": true,
+  "wallpaper_rotation_minutes": 30,
+  "wallpaper_order": "sequential",
+  "wallpaper_dim": 10,
+  "header_white": true,
+  "dock_even_padding": true,
+  "ambient_glow": false,
+  "app_glow": false
+}

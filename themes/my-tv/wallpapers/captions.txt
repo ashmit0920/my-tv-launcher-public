@@ -7,3 +7,10 @@
 07-mount-baker.jpg	Mount Baker, Washington
 08-shrine-pass-road.jpg	Shrine Pass, Colorado
 09-midnight-gradient.jpg	Midnight Gradient
+10-garibaldi-lake.jpg	Garibaldi Lake, Canada
+11-norway-aurora.jpg	Northern Lights, Tromsø, Norway
+12-starlit-lake.jpg	Starlit Lake
+13-yosemite-milky-way.jpg	Milky Way over Yosemite, California
+14-ontario-aurora.jpg	Northern Lights, Ontario
+15-mountain-lake-night.jpg	Mountain Lake at Night
+16-yosemite-moonlight.jpg	Yosemite Cliffs at Night, California

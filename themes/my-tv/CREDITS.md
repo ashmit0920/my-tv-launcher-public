@@ -42,6 +42,41 @@ Landscape wallpaper photographs sourced from Unsplash / Wikimedia Commons under 
   https://commons.wikimedia.org/wiki/File:Shrine_Pass_Road,_Red_Cliff,_United_States_(Unsplash).jpg
   Licence: CC0 1.0 / Unsplash License (free to use)
 
-All eight pictures are released under Creative Commons CC0 1.0 Universal (public domain) / Unsplash License, so the repository can redistribute them alongside its MIT licence:
+- 10-garibaldi-lake.jpg: "Looking to the stars" (Garibaldi Lake, Canada) by Austin Johnson
+  https://unsplash.com/photos/MgAHd76_-Eo
+  https://commons.wikimedia.org/wiki/File:Looking_to_the_stars_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+- 11-norway-aurora.jpg: "What's the story Norway glory" (Tromsø, Norway) by Warren Sammut
+  https://unsplash.com/photos/TdoxXD7aGv8
+  https://commons.wikimedia.org/wiki/File:What%27s_the_story_Norway_glory_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+- 12-starlit-lake.jpg: "Stars in a lake" by Wil Stewart
+  https://unsplash.com/photos/8weijaL92T8
+  https://commons.wikimedia.org/wiki/File:Stars_in_a_lake_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+- 13-yosemite-milky-way.jpg: "Milky Way Arc over Yosemite" (California, USA) by Rodrigo Soares
+  https://unsplash.com/photos/SCvlb1FWeuY
+  https://commons.wikimedia.org/wiki/File:Milky_Way_Arc_over_Yosemite_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+- 14-ontario-aurora.jpg: "Northern Lights Ontario" by Scott Rock
+  https://unsplash.com/photos/mfSY12Au5o4
+  https://commons.wikimedia.org/wiki/File:Northern_Lights_Ontario_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+- 15-mountain-lake-night.jpg: "Milky Way Lake Mountains" by Andrew Coelho
+  https://unsplash.com/photos/MNFovOX9gD8
+  https://commons.wikimedia.org/wiki/File:Milky_Way_Lake_Mountains_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+- 16-yosemite-moonlight.jpg: "Yosemite cliff under stars" (Yosemite National Park, USA) by Jordan McQueen
+  https://unsplash.com/photos/DgEA7saT8FQ
+  https://commons.wikimedia.org/wiki/File:Yosemite_cliff_under_stars_(Unsplash).jpg
+  Licence: CC0 1.0 / Unsplash License (free to use)
+
+All the photographs listed above are released under Creative Commons CC0 1.0 Universal (public domain) / Unsplash License, so the repository can redistribute them alongside its MIT licence:
 https://creativecommons.org/publicdomain/zero/1.0/
 https://unsplash.com/license

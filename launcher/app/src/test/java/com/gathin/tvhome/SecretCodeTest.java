@@ -34,6 +34,17 @@ public class SecretCodeTest {
         }
     }
 
+    @Test public void everyRoastBeforeAnyAgain() {
+        java.time.LocalDateTime morning = java.time.LocalDateTime.of(2026, 12, 30, 7, 0);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int all = Roast.lines(7).length;
+        assertEquals(60, all);
+        for (int i = 0; i < all; i++) {
+            Roast.next();
+            assertTrue(seen.add(Roast.line(morning)));
+        }
+    }
+
     @Test public void roastsFitTheBubble() {
         for (int h = 0; h < 24; h++) for (String s : Roast.lines(h)) assertTrue(s, s.length() <= 44);
         assertFalse(Roast.lines(3) == Roast.lines(14));

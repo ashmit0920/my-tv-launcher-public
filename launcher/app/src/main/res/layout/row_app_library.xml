@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- After the last row of apps: App library, Launcher settings and Edit dock. -->
+<!-- After the last row of apps: App library, Wallpaper, Launcher settings and Edit dock. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="84dp"
     android:orientation="horizontal" android:gravity="center">
     <TextView android:id="@+id/btnLibrary" style="@style/TopButton"
         android:text="@string/app_library" android:drawableStart="@drawable/ic_apps_pill" />
+    <TextView android:id="@+id/btnFooterWallpaper" style="@style/TopButton"
+        android:text="@string/wallpaper_button" android:drawableStart="@drawable/ic_wallpaper" />
     <TextView android:id="@+id/btnFooterSettings" style="@style/TopButton"
         android:text="@string/launcher_settings" android:drawableStart="@drawable/ic_home_settings_pill" />
     <TextView android:id="@+id/btnFooterDock" style="@style/TopButton"

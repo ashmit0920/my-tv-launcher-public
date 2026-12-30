@@ -161,6 +161,46 @@ final class WallpaperPlayer {
         return WallpaperMood.select(files, moods, WallpaperMood.timeOfDay(now.getHour() * 60 + now.getMinute(), sun[0], sun[1]));
     }
 
+    /** Shows this picture and stays with it (WallpaperPicker). */
+    void keep(File picture) {
+        if (closed) return;
+        files.clear();
+        files.add(picture);
+        displayed = picture.getName();
+        preferences.edit().putString("collection", collectionKey(files)).putString("image", displayed)
+                .putLong("changed", System.currentTimeMillis()).apply();
+        decoder.execute(() -> {
+            Bitmap bitmap = decode(picture);
+            root.post(() -> {
+                if (closed || bitmap == null || !picture.getName().equals(displayed)) return;
+                if (image.getParent() == null) root.addView(image, 0, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                show(bitmap);
+            });
+        });
+    }
+
+    /** Home without its wallpaper, small, to lay over other pictures; null when it cannot be drawn that way. */
+    Bitmap homeWithoutPicture(int width) {
+        int shown = image.getVisibility();
+        android.graphics.drawable.Drawable plain = root.getBackground();
+        try {
+            Bitmap copy = Bitmap.createBitmap(width, Math.round(width * (float) root.getHeight() / root.getWidth()), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(copy);
+            canvas.scale((float) width / root.getWidth(), (float) width / root.getWidth());
+            image.setVisibility(View.INVISIBLE);
+            root.setBackground(null);
+            root.draw(canvas);
+            return copy;
+        } catch (RuntimeException | OutOfMemoryError notDrawable) {
+            Log.w("TvHome.Wallpaper", "No copy of Home for the previews", notDrawable);
+            return null;
+        } finally {
+            image.setVisibility(shown);
+            root.setBackground(plain);
+        }
+    }
+
     void close() {
         active = false;
         closed = true;

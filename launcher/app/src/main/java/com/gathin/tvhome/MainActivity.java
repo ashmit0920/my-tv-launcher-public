@@ -3289,7 +3289,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
         } else if (id == R.id.btnFooterDock) {
             startDockEdit();
+        } else if (id == R.id.btnFooterWallpaper) {
+            showWallpapers();
         }
+    }
+
+    /** The theme's pictures, each as Home would look on it. */
+    private void showWallpapers() {
+        File dir = Config.dir(this);
+        List<File> pictures = dir == null ? new ArrayList<>() : WallpaperRotation.images(new File(dir, "wallpapers"));
+        if (pictures.isEmpty()) {
+            Toast.makeText(this, R.string.wallpaper_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Back to the everyday Home first: that is the one in the previews.
+        if (adapter.appCount() > 0) focusTile(Math.min(lastFocused, adapter.appCount() - 1));
+        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        root.postDelayed(() -> {
+            if (isFinishing() || !hasWindowFocus()) return;
+            calendar = new WallpaperPicker(this, pictures, choices.getString(Config.WALLPAPER_CHOICE_KEY, null),
+                    wallpaperPlayer.homeWithoutPicture(Math.round(WallpaperPicker.WIDTH * density)), picture -> {
+                if (picture != null) {
+                    choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, picture.getName()).apply();
+                    wallpaperPlayer.keep(picture);
+                } else {
+                    choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).commit();
+                    recreate();   // the whole collection again, and its rotation
+                }
+            });
+            calendar.show();
+        }, animations ? 480 : 0);
     }
 
     @Override public void onLibraryUp() {

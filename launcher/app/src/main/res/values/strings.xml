@@ -115,6 +115,10 @@
     <string name="calendar_year_hint">Arrows pick a month  ·  OK opens it  ·  Back closes</string>
     <string name="calendar_month_hint">Arrows pick a day  ·  OK shows the year</string>
     <string name="calendar_today">Today</string>
+    <string name="wallpaper_button">Wallpaper</string>
+    <string name="wallpaper_hint">OK sets it  ·  Back keeps the old one</string>
+    <string name="wallpaper_auto">All of them in turn</string>
+    <string name="wallpaper_auto_short">Auto Change</string>
     <string name="menu_memory">Memory</string>
     <string name="menu_storage">Storage</string>
     <string name="menu_used">%1$s of %2$s GB</string>

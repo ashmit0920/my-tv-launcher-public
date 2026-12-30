@@ -32,8 +32,6 @@ import java.util.function.Consumer;
  * of the screen, over a blurred copy of Home.
  */
 final class CalendarView extends View {
-    /** The first year it opens on; from then on it follows the TV's own date. */
-    private static final int FIRST_YEAR = 2027;
     private static final int GREEN = 0xFF34C759, WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF, SUNDAY = 0xFFFF9A90;
     /** The ring of a holiday. */
     private static final int HOLIDAY = 0xFFFF9F2E;
@@ -51,8 +49,8 @@ final class CalendarView extends View {
     private final LocalDate today = LocalDate.now();
     private final Bitmap around;
     private final Shader behind;
-    private LocalDate at = start(today);
-    private boolean month;
+    private LocalDate at = today;
+    private boolean month = true;   // opens on today's month, today picked
 
     private CalendarView(Context context, Bitmap behind) {
         super(context);
@@ -133,10 +131,6 @@ final class CalendarView extends View {
             }
         }
         return out;
-    }
-
-    static LocalDate start(LocalDate today) {
-        return today.getYear() < FIRST_YEAR ? LocalDate.of(FIRST_YEAR, 1, 1) : today;
     }
 
     /** Empty places before the 1st, the week starting on Sunday. */

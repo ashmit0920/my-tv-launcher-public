@@ -13,11 +13,6 @@ import java.time.YearMonth;
 import java.util.Arrays;
 
 public class CalendarViewTest {
-    @Test public void opensOn2027UntilThenOnToday() {
-        assertEquals(LocalDate.of(2027, 1, 1), CalendarView.start(LocalDate.of(2026, 12, 30)));
-        assertEquals(LocalDate.of(2027, 5, 9), CalendarView.start(LocalDate.of(2027, 5, 9)));
-    }
-
     @Test public void monthsOf2027StartOnTheRightDay() {
         int[] lead = {5, 1, 1, 4, 6, 2, 4, 0, 3, 5, 1, 3};
         for (int i = 0; i < 12; i++) assertEquals(lead[i], CalendarView.lead(YearMonth.of(2027, i + 1)));

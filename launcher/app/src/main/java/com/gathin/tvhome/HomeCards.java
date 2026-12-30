@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -35,11 +34,9 @@ final class HomeCards extends ViewGroup {
     interface Listener {
         void onCardFocused(View card, float radius, int color);
 
-        /** The cards are about to change size: the highlight goes along from where it is now. */
-        void onSlideStart(int color);
+        /** The highlighted card is changing its place or size: the highlight stays exactly on it. */
+        void onCardMoved(View card, float radius, int color);
 
-        /** @param to where the highlighted card will end up, in these cards' coordinates; part 0 to 1 of the way there. */
-        void onSlide(Rect to, float radius, float part);
         void onLeave(boolean up);
         void onOpen(Intent intent);
         void onCalendar();
@@ -60,8 +57,6 @@ final class HomeCards extends ViewGroup {
     private final Holiday holiday;
     /** How far the weather is open, 0 to 1. */
     private float open;
-    /** How far that animation was when the highlight set off with it. */
-    private float slidFrom;
     private boolean opened;
     private ValueAnimator animator;
 
@@ -96,7 +91,6 @@ final class HomeCards extends ViewGroup {
             if (v == roulette) roulette.words.invalidate();
             if (focused) {
                 if (v != weather && opened) setOpened(false);
-                else if (animator != null && animator.isRunning()) startSlide(v);
                 else listener.onCardFocused(v, ROUND * density, colorOf(v));
             } else {
                 post(() -> {
@@ -132,29 +126,10 @@ final class HomeCards extends ViewGroup {
             weather.setOpen(open);
             place();
             View card = getFocusedChild();
-            if (card == null || !card.isFocused()) return;
-            // In step with the cards, edge by edge: a side that stays put on the card stays put on its highlight.
-            float left = 1f - slidFrom, part = left <= 0f ? 1f : (a.getAnimatedFraction() - slidFrom) / left;
-            listener.onSlide(restingPlace(card), ROUND * density, part);
+            if (card != null && card.isFocused()) listener.onCardMoved(card, ROUND * density, colorOf(card));
         });
         animator.setInterpolator(new DecelerateInterpolator(1.6f));
-        animator.setDuration(260);
-        View card = getFocusedChild();
-        if (card != null) startSlide(card);
-        slidFrom = 0f;
-        animator.start();
-    }
-
-    private void startSlide(View card) {
-        slidFrom = animator.getAnimatedFraction();
-        listener.onSlideStart(colorOf(card));
-    }
-
-    /** Where the card is once the weather has finished opening or closing. */
-    private Rect restingPlace(View card) {
-        int width = getWidth(), gap = Math.round(GAP * density), small = (width - 2 * gap) / 3, wide = opened ? width : small;
-        int x = card == weather ? 0 : card == roulette ? wide + gap : wide + 2 * gap + small;
-        return new Rect(x, 0, x + (card == weather ? wide : small), getHeight());
+        animator.setDuration(260).start();
     }
 
     @Override protected void onMeasure(int width, int height) {

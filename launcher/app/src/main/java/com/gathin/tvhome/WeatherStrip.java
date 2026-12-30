@@ -1,0 +1,185 @@
+package com.gathin.tvhome;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.Locale;
+
+/**
+ * A strip of glass over the dock: the weather now, and every three hours from here (theme keys weather_city,
+ * weather_latitude, weather_longitude). The forecast comes from Open-Meteo each morning and evening and is kept, so
+ * the strip also works without the internet for the days it covers.
+ */
+final class WeatherStrip extends View {
+    static final int HEIGHT = 92;
+    private static final int MARKS = 7, WHITE = 0xFFFFFFFF, DIM = 0xA6FFFFFF;
+    private static final long RETRY_MS = 15 * 60_000;
+
+    private final float density = getResources().getDisplayMetrics().density;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF box = new RectF();
+    private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
+            medium = getResources().getFont(R.font.outfit_medium);
+    private final SharedPreferences kept = getContext().getSharedPreferences("weather", Context.MODE_PRIVATE);
+    private final String city, address;
+    private Weather weather;
+    private long tried;
+    private boolean fetching;
+
+    WeatherStrip(Context context, String city, double latitude, double longitude) {
+        super(context);
+        this.city = city;
+        // Two decimals: the city, about a kilometre, and nothing nearer.
+        address = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
+                + "&hourly=temperature_2m,weather_code,is_day&timeformat=unixtime&timezone=auto&forecast_days=4", latitude, longitude);
+        if (address.equals(kept.getString("address", ""))) weather = read(kept.getString("forecast", ""));
+        tick();
+    }
+
+    /** Once a minute while Home shows: moves on with the clock, and fetches when the morning's or evening's turn has come. */
+    void tick() {
+        long now = System.currentTimeMillis();
+        setVisibility(weather != null && weather.at(now) >= 0 ? VISIBLE : INVISIBLE);
+        invalidate();
+        long fetched = weather == null ? 0 : kept.getLong("fetched", 0);
+        if (fetching || Math.abs(now - tried) < RETRY_MS || !Weather.due(fetched, now, ZoneId.systemDefault())) return;
+        fetching = true;
+        tried = now;
+        new Thread(() -> {
+            String text = fetch();
+            Weather fresh = read(text);
+            if (fresh != null) kept.edit().putString("address", address).putString("forecast", text).putLong("fetched", now).apply();
+            post(() -> {
+                fetching = false;
+                if (fresh == null) return;
+                weather = fresh;
+                tick();
+            });
+        }, "weather").start();
+    }
+
+    private String fetch() {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(address).openConnection();
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(10_000);
+            connection.setRequestProperty("User-Agent", "tv-launcher");
+            if (connection.getResponseCode() != 200) return "";
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = connection.getInputStream()) {
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0 && out.size() < 200_000; ) out.write(part, 0, n);
+            }
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return "";
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static Weather read(String text) {
+        try {
+            JSONObject hourly = new JSONObject(text).getJSONObject("hourly");
+            JSONArray time = hourly.getJSONArray("time"), degrees = hourly.getJSONArray("temperature_2m"),
+                    codes = hourly.getJSONArray("weather_code"), days = hourly.getJSONArray("is_day");
+            int n = time.length();
+            double[] temperature = new double[n];
+            int[] code = new int[n];
+            boolean[] day = new boolean[n];
+            for (int i = 0; i < n; i++) {
+                temperature[i] = degrees.getDouble(i);
+                code[i] = codes.getInt(i);
+                day[i] = days.getInt(i) == 1;
+            }
+            return n == 0 ? null : new Weather(time.getLong(0) * 1000, temperature, code, day);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Drawn in dp. */
+    @Override protected void onDraw(Canvas canvas) {
+        long now = System.currentTimeMillis();
+        int hour = weather == null ? -1 : weather.at(now);
+        if (hour < 0) return;
+        ZoneId zone = ZoneId.systemDefault();
+        canvas.scale(density, density);
+        float width = getWidth() / density;
+        box.set(0.5f, 0.5f, width - 0.5f, HEIGHT - 0.5f);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x59080A12);   // keeps the small figures readable over a bright photo
+        canvas.drawRoundRect(box, 30, 30, paint);
+        paint.setColor(WHITE);
+        paint.setShader(new LinearGradient(0, 0, 0, HEIGHT, 0x24FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(box, 30, 30, paint);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1);
+        paint.setColor(0x38FFFFFF);
+        canvas.drawRoundRect(box, 30, 30, paint);
+        paint.setStyle(Paint.Style.FILL);
+
+        paint.setTextAlign(Paint.Align.LEFT);
+        icon(canvas, hour, 28, 24, 44);
+        String degrees = weather.degrees(now) + "°";
+        text(canvas, degrees, 86, 64, 52, thin, WHITE);
+        float x = 86 + paint.measureText(degrees) + 16;
+        text(canvas, Weather.words(weather.code[hour], weather.day[hour]), x, 43, 16, medium, WHITE);
+        float right = x + paint.measureText("Thunderstorm");
+        int[] range = weather.range(now, zone);
+        String line = city + " · H " + range[1] + "° L " + range[0] + "°";
+        text(canvas, line, x, 62, 13, regular, DIM);
+        right = Math.max(right, x + paint.measureText(line)) + 24;
+        paint.setColor(0x33FFFFFF);
+        canvas.drawRect(right, 22, right + 1, HEIGHT - 22, paint);
+
+        paint.setTextAlign(Paint.Align.CENTER);
+        long mark = Weather.nextMark(now, zone);
+        float from = right + 40, step = (width - 46 - from) / (MARKS - 1);
+        for (int i = 0; i < MARKS; i++, mark += 3 * Weather.HOUR) {
+            int at = weather.at(mark);
+            if (at < 0) break;
+            float middle = from + i * step;
+            int clock = Instant.ofEpochMilli(mark).atZone(zone).getHour();
+            text(canvas, (clock % 12 == 0 ? 12 : clock % 12) + (clock < 12 ? " AM" : " PM"), middle, 26, 12, regular, DIM);
+            icon(canvas, at, middle - 12, 33, 24);
+            text(canvas, Math.round(weather.temperature[at]) + "°", middle, 76, 15, medium, WHITE);
+        }
+    }
+
+    private void icon(Canvas canvas, int hour, float left, float top, int size) {
+        Drawable icon = getContext().getDrawable(Weather.icon(weather.code[hour], weather.day[hour]));
+        canvas.save();
+        canvas.translate(left, top);
+        canvas.scale(size / 100f, size / 100f);
+        icon.setBounds(0, 0, 100, 100);
+        icon.draw(canvas);
+        canvas.restore();
+    }
+
+    private void text(Canvas canvas, String words, float x, float y, float size, Typeface font, int color) {
+        paint.setTypeface(font);
+        paint.setTextSize(size);
+        paint.setColor(color);
+        canvas.drawText(words, x, y, paint);
+    }
+}

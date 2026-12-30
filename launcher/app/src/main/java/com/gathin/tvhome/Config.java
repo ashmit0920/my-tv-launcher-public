@@ -446,6 +446,9 @@ final class Config {
     /** Theme key wifi_qr_name: the network whose QR code (wifi-qr.png beside config.json) guests may scan. */
     static volatile String wifiQrName = "";
     static final String WIFI_QR = "wifi-qr.png";
+    /** Theme keys weather_city, weather_latitude and weather_longitude; no city, no weather. */
+    static volatile String weatherCity = "";
+    static volatile double weatherLatitude, weatherLongitude;
     /** Theme key dock_buddy. */
     static volatile boolean dockBuddy;
 
@@ -726,6 +729,9 @@ final class Config {
         }
         Roast.on = json != null && bool(json, "roast_mode", false);
         dockBuddy = json != null && bool(json, "dock_buddy", false);
+        weatherCity = json == null ? "" : string(json, "weather_city", "").trim();
+        weatherLatitude = json == null ? 0 : json.optDouble("weather_latitude", 0);
+        weatherLongitude = json == null ? 0 : json.optDouble("weather_longitude", 0);
         liquidFocus = json != null && bool(json, "liquid_focus", false);
         continueRow = json != null && bool(json, "continue_row", false);
         wifiQrName = json == null ? "" : string(json, "wifi_qr_name", "");
@@ -737,7 +743,11 @@ final class Config {
         // current theme without clearing choices from an older launcher version.
         SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
         // Unmounted storage looks like a theme reset; compare only once the file is readable.
-        if (mounted) syncThemeChoices(choices, dir, file);
+        // Theme key wallpaper_start: the picture picked for the TV when the theme is new to it. It is an ordinary pick,
+        // so Launcher settings can still choose another one, or the theme's rotation.
+        if (mounted && syncThemeChoices(choices, dir, file) && json != null && !string(json, "wallpaper_start", "").isEmpty()) {
+            choices.edit().putString(WALLPAPER_CHOICE_KEY, string(json, "wallpaper_start", "")).commit();
+        }
         int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
         int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
@@ -827,7 +837,8 @@ final class Config {
         return races;
     }
 
-    private static void syncThemeChoices(SharedPreferences choices, File dir, File config) {
+    /** Drops the TV's choices when the theme has changed since they were made; whether it had. */
+    private static boolean syncThemeChoices(SharedPreferences choices, File dir, File config) {
         File revision = dir == null ? null : new File(dir, THEME_REVISION_NAME);
         String token = revisionToken(revision);
         String signature = fileStamp(config) + ":" + token;
@@ -844,7 +855,9 @@ final class Config {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
                     .remove(CLOCK_FORMAT_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
+            return true;
         }
+        return false;
     }
 
     /** The dock band opacity chosen in Launcher settings, or the theme's when none (or an out-of-range one) is saved. */

@@ -787,6 +787,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             dockDecoration.buddy = getDrawable(R.drawable.dock_buddy);
             dockDecoration.setSpeechFont(getResources().getFont(R.font.outfit_medium));
         }
+        if (!Config.weatherCity.isEmpty() && singleRow) {
+            weatherStrip = new WeatherStrip(this, Config.weatherCity, Config.weatherLatitude, Config.weatherLongitude);
+            FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    Math.round(WeatherStrip.HEIGHT * density), Gravity.TOP);
+            place.leftMargin = place.rightMargin = Math.round(57 * density);
+            place.topMargin = Math.round(150 * density);
+            root.addView(weatherStrip, root.indexOfChild(findViewById(R.id.hero)), place);   // under the dock and its names
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -1829,6 +1837,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; week != null && i < week.getChildCount(); i++) header.add(week.getChildAt(i));
         header.add(findViewById(R.id.date));
         header.add(findViewById(R.id.greeting));
+        if (weatherStrip != null) header.add(weatherStrip);
         for (View view : header) {
             if (view.getVisibility() != View.VISIBLE) continue;
             fallen.add(view);
@@ -2958,10 +2967,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         setBelow(show ? 2 : 0);
     }
 
+    private WeatherStrip weatherStrip;
+
     private void setBelow(int level) {
         if (dockFooter == null || belowLevel == level) return;
         belowLevel = level;
         if (level != 0 && dockDecoration != null) popSpeech(0f);
+        // The dock comes up to where the weather is.
+        if (weatherStrip != null) weatherStrip.animate().alpha(level == 0 ? 1f : 0f).setStartDelay(0).setDuration(animations ? 150 : 0).start();
         placeBelow(false);
     }
 
@@ -3414,6 +3427,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(greetingColor);
         }
+        if (weatherStrip != null) weatherStrip.tick();
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));
     }

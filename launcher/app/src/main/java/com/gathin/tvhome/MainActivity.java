@@ -3341,7 +3341,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
-    private static final long SPEECH_STAYS_MS = 8_000, SPEECH_EVERY_MS = 10 * 60_000;
+    private static final long SPEECH_STAYS_MS = 24_000, SPEECH_EVERY_MS = 10 * 60_000;
     private android.animation.ValueAnimator speechAnimator;
     private final Runnable speak = this::speak, hush = () -> popSpeech(0f);
 

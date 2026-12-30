@@ -39,7 +39,9 @@ final class CalendarView extends View {
     private static final int HOLIDAY = 0xFFFF9F2E;
     /** The page's size on the screen: its card, 924 by 516 of 960 by 540, then covers 60 percent of it. */
     private static final float SCALE = 0.808f;
-    private static final int BLUR_WIDTH = 160, BLUR_HEIGHT = 90;
+    private static final int BLUR_WIDTH = 320, BLUR_HEIGHT = 180;
+    /** How far the blur reaches around the card, and the lighter one seen through it. */
+    private static final int AROUND = 5, THROUGH = 2;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
@@ -47,13 +49,15 @@ final class CalendarView extends View {
     private final Typeface light, regular, medium;
     private final Locale locale = Locale.getDefault();
     private final LocalDate today = LocalDate.now();
+    private final Bitmap around;
     private final Shader behind;
     private LocalDate at = start(today);
     private boolean month;
 
     private CalendarView(Context context, Bitmap behind) {
         super(context);
-        this.behind = behind == null ? null : lay(behind);
+        this.behind = behind == null ? null : lay(blur(behind, THROUGH));
+        around = behind == null ? null : blur(behind, AROUND);
         light = context.getResources().getFont(R.font.outfit_light);
         regular = context.getResources().getFont(R.font.outfit_regular);
         medium = context.getResources().getFont(R.font.outfit_medium);
@@ -72,13 +76,13 @@ final class CalendarView extends View {
         return shader;
     }
 
-    /** Copies Home small, blurs it and opens over it; without a copy the glass lies on plain dark. */
+    /** Copies Home small and opens over it blurred; without a copy the glass lies on plain dark. */
     static void open(Activity activity, Consumer<Dialog> opened) {
         Bitmap copy = Bitmap.createBitmap(BLUR_WIDTH, BLUR_HEIGHT, Bitmap.Config.ARGB_8888);
         try {
             PixelCopy.request(activity.getWindow(), copy, result -> {
                 if (!activity.isFinishing() && activity.hasWindowFocus()) {
-                    opened.accept(show(activity, result == PixelCopy.SUCCESS ? blur(copy) : null));
+                    opened.accept(show(activity, result == PixelCopy.SUCCESS ? copy : null));
                 }
             }, new Handler(Looper.getMainLooper()));
         } catch (IllegalArgumentException noSurface) {
@@ -100,15 +104,14 @@ final class CalendarView extends View {
         return dialog;
     }
 
-    private static Bitmap blur(Bitmap picture) {
+    private static Bitmap blur(Bitmap picture, int radius) {
         int[] pixels = new int[BLUR_WIDTH * BLUR_HEIGHT];
         picture.getPixels(pixels, 0, BLUR_WIDTH, 0, 0, BLUR_WIDTH, BLUR_HEIGHT);
         for (int pass = 0; pass < 3; pass++) {
-            pixels = blurRows(pixels, BLUR_WIDTH, BLUR_HEIGHT, 5);   // each turns the picture on its side
-            pixels = blurRows(pixels, BLUR_HEIGHT, BLUR_WIDTH, 5);
+            pixels = blurRows(pixels, BLUR_WIDTH, BLUR_HEIGHT, radius);   // each turns the picture on its side
+            pixels = blurRows(pixels, BLUR_HEIGHT, BLUR_WIDTH, radius);
         }
-        picture.setPixels(pixels, 0, BLUR_WIDTH, 0, 0, BLUR_WIDTH, BLUR_HEIGHT);
-        return picture;
+        return Bitmap.createBitmap(pixels, BLUR_WIDTH, BLUR_HEIGHT, Bitmap.Config.ARGB_8888);
     }
 
     /** A box blur along the rows, the answer with rows and columns exchanged. */
@@ -175,11 +178,16 @@ final class CalendarView extends View {
         return true;
     }
 
-    /** Drawn on a 960 by 540 page, set smaller in the middle of a slightly dimmed Home. */
+    /** Drawn on a 960 by 540 page, set smaller in the middle of a blurred and slightly dimmed Home. */
     @Override protected void onDraw(Canvas canvas) {
         canvas.save();
-        canvas.drawColor(0x59000000);
         canvas.scale(getWidth() / 960f, getHeight() / 540f);
+        if (around != null) {
+            box.set(0, 0, 960, 540);
+            paint.setColor(WHITE);
+            canvas.drawBitmap(around, null, box, paint);
+        }
+        canvas.drawColor(0x59000000);
         canvas.scale(SCALE, SCALE, 480, 270);
         glass(canvas);
         if (month) drawMonth(canvas);
@@ -193,7 +201,7 @@ final class CalendarView extends View {
         paint.setShader(behind);
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setShader(null);
-        paint.setColor(0x8C080A12);   // keeps the numbers readable over a bright photo
+        paint.setColor(0x9E080A12);   // keeps the numbers readable over a bright photo
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setColor(WHITE);
         paint.setShader(sheen);

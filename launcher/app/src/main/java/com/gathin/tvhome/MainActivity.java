@@ -307,7 +307,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         new Thread(() -> {
             List<WatchNextItem> items;
             try {
-                items = new WatchNextRepository(app).query();
+                items = ContinueApps.load(app);
             } catch (RuntimeException e) {
                 return;
             }

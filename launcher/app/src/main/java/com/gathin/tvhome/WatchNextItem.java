@@ -4,6 +4,8 @@ package com.gathin.tvhome;
 
 /** Immutable row from the system Watch Next provider. */
 public final class WatchNextItem {
+    /** From an app's suggestions, not something half watched. */
+    boolean suggested;
     public final long rowId;
     public final String title;
     public final String episodeTitle;

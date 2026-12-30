@@ -21,7 +21,7 @@ import java.util.Map;
 /** Read-only access to the system Watch Next table. */
 public final class WatchNextRepository {
     private static final String TAG = "ContinueWatching";
-    static final int MAX_ITEMS = 8;
+    static final int MAX_ITEMS = 40;
     static final long STALE_MILLIS = 90L * 24L * 60L * 60L * 1000L;
     private final android.content.ContentResolver resolver;
     private final PackageManager packageManager;

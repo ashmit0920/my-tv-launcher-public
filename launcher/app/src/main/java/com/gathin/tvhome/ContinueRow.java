@@ -129,7 +129,7 @@ final class ContinueRow extends LinearLayout {
         card.addView(text, new FrameLayout.LayoutParams(MATCH, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         text.addView(line(item.title, 13, WHITE, font));
         String full = item.displayTitle(), more = full.length() > item.title.length() ? full.substring(item.title.length() + 3) : "";
-        text.addView(line(more.isEmpty() ? item.applicationLabel : more, 10.5f, 0xCCFFFFFF, font));
+        text.addView(line(item.suggested ? "Suggested · " + item.applicationLabel : more.isEmpty() ? item.applicationLabel : more, 10.5f, 0xCCFFFFFF, font));
         if (item.durationMillis > 0 && item.lastPlaybackPositionMillis > 0) {
             ProgressBar bar = new ProgressBar(getContext(), null, android.R.attr.progressBarStyleHorizontal);
             LayerDrawable layers = new LayerDrawable(new Drawable[] {shape(0x66FFFFFF, dp(2)),

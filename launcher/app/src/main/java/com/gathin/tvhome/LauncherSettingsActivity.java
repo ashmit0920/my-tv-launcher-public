@@ -39,6 +39,7 @@ public final class LauncherSettingsActivity extends Activity {
     private TextView advancedChoice;
     private TextView followThemeChoice;
     private TextView openOnStartChoice;
+    private TextView continueAppsChoice;
     private int columns;
     private int rowsBelowDock;
     private int dockOpacity;
@@ -147,6 +148,12 @@ public final class LauncherSettingsActivity extends Activity {
                         .show();
             }
         });
+        continueAppsChoice = findViewById(R.id.continueAppsChoice);
+        if (Config.continueRow) {
+            continueAppsChoice.setVisibility(View.VISIBLE);
+            continueAppsChoice.setOnClickListener(v -> showContinueApps());
+            labelContinueApps();
+        }
         openOnStartChoice = findViewById(R.id.openOnStartChoice);
         if (config.openOnStartChoice) {
             openOnStartChoice.setVisibility(View.VISIBLE);
@@ -181,6 +188,48 @@ public final class LauncherSettingsActivity extends Activity {
         LinearLayout row = (LinearLayout) views[0].getParent();
         row.removeAllViews();
         for (int i = views.length - 1; i >= 0; i--) row.addView(views[i]);
+    }
+
+    private void labelContinueApps() {
+        List<String> names = new ArrayList<>();
+        java.util.Set<String> off = ContinueApps.off(this);
+        for (java.util.Map.Entry<String, String> app : ContinueApps.publishers(this).entrySet()) {
+            if (!off.contains(app.getValue())) names.add(app.getKey());
+        }
+        continueAppsChoice.setText("Continue Watching apps: " + (names.isEmpty() ? getString(R.string.off) : String.join(", ", names)));
+        continueAppsChoice.setSingleLine(true);
+        continueAppsChoice.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    }
+
+    /** A tick for every app that can fill the row, with what it shares at the moment. */
+    private void showContinueApps() {
+        new Thread(() -> {
+            java.util.Map<String, String> apps = ContinueApps.publishers(this);
+            List<WatchNextItem> all;
+            try {
+                all = ContinueApps.everything(this);
+            } catch (RuntimeException e) {
+                all = new ArrayList<>();
+            }
+            String[] packages = apps.values().toArray(new String[0]), names = apps.keySet().toArray(new String[0]);
+            for (int i = 0; i < names.length; i++) names[i] += "  \u00B7  " + ContinueApps.status(all, packages[i]);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                java.util.Set<String> off = ContinueApps.off(this);
+                boolean[] on = new boolean[packages.length];
+                for (int i = 0; i < on.length; i++) on[i] = !off.contains(packages[i]);
+                new AlertDialog.Builder(this)
+                        .setTitle("Continue Watching apps")
+                        .setMultiChoiceItems(names, on, (dialog, which, checked) -> {
+                            if (checked) off.remove(packages[which]);
+                            else off.add(packages[which]);
+                            ContinueApps.setOff(this, off);
+                            labelContinueApps();
+                        })
+                        .setPositiveButton("Done", null)
+                        .show();
+            });
+        }, "ContinueApps").start();
     }
 
     private void showWallpaperPicker() {

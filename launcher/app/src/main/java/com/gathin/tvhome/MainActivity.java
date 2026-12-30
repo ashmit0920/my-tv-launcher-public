@@ -398,6 +398,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private int packageSequence;
     /** The Inputs or Module cards dropdown while one is open, so onPause can close it. */
     private PopupWindow openPopup;
+    private android.app.Dialog calendar;
     /** Reorder mode is on (top-bar button). */
     private boolean reordering;
     /** Key of the tile being carried in reorder mode, or null. */
@@ -1514,6 +1515,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
         if (cardPrompt != null) cardPrompt.dismiss();
         if (appLibrary != null) appLibrary.close();
+        if (calendar != null) calendar.dismiss();
         if (openPopup != null) openPopup.dismiss();
     }
 
@@ -3200,6 +3202,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
         } else if (id == R.id.btnFooterDock) {
             startDockEdit();
+        } else if (id == R.id.btnFooterCalendar) {
+            calendar = CalendarView.open(this);
         }
     }
 

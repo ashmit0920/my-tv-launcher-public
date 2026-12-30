@@ -505,7 +505,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             return footerKey((ViewGroup) row, v, key);
         });
-        for (int id : new int[] {R.id.btnFooterSettings, R.id.btnFooterDock}) {
+        for (int id : new int[] {R.id.btnFooterSettings, R.id.btnFooterDock, R.id.btnFooterCalendar}) {
             View other = row.findViewById(id);
             if (other == null) continue;   // layout-zh has App library alone
             other.setOnClickListener(v -> listener.onFooterButton(id));

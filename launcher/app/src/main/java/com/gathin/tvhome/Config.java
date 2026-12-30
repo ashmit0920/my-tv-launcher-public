@@ -715,6 +715,7 @@ final class Config {
             glowStyle = string(json, "glow_style", glowStyle);
             glassStyle = string(json, "glass_style", glassStyle);
         }
+        Roast.on = json != null && bool(json, "roast_mode", false);
         tileShape = json == null ? "wide" : string(json, "tile_shape", "wide");
         if (iconShape()) uniformTiles = true;   // square and circle show the app's icon, not its wide banner
         // A top-bar app is moved there, not copied: it leaves the grid.

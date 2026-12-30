@@ -67,6 +67,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         /** Hold OK on a tile: the activity shows the tile menu (move, remove from Home, app info). */
         void onTileLongPress(int position, View card);
         void onLibraryUp();
+        /** One of the other buttons beside App library, by view id. */
+        void onFooterButton(int id);
         /** A tile whose launch_actions entry is "input:<id>": switch to that TV input instead of opening an app. */
         void onOpenInput(String inputId);
     }
@@ -469,6 +471,18 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         notifyDataSetChanged();
     }
 
+    /** D-pad on the buttons after the last row: Left and Right step between them and stop at the ends, Up goes to the apps. */
+    private boolean footerKey(ViewGroup row, View from, int key) {
+        if (key == KeyEvent.KEYCODE_DPAD_UP) listener.onLibraryUp();
+        if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            boolean forward = (key == KeyEvent.KEYCODE_DPAD_RIGHT) == (row.getLayoutDirection() == View.LAYOUT_DIRECTION_LTR);
+            View next = row.getChildAt(row.indexOfChild(from) + (forward ? 1 : -1));
+            if (next != null) next.requestFocus();
+        }
+        return key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
+                || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+    }
+
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -479,10 +493,16 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             button.setOnFocusChangeListener((v, focused) -> { if (focused) listener.onLibraryFocused(); });
             button.setOnKeyListener((v, key, event) -> {
                 if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-                if (key == KeyEvent.KEYCODE_DPAD_UP) listener.onLibraryUp();
-                return key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
-                        || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+                return footerKey((ViewGroup) row, v, key);
             });
+            for (int id : new int[] {R.id.btnFooterSettings, R.id.btnFooterStore, R.id.btnFooterDock}) {
+                View other = row.findViewById(id);
+                if (other == null) continue;   // layout-zh has App library alone
+                other.setOnClickListener(v -> listener.onFooterButton(id));
+                other.setOnFocusChangeListener((v, focused) -> { if (focused) listener.onLibraryFocused(); });
+                other.setOnKeyListener((v, key, event) ->
+                        event.getAction() == KeyEvent.ACTION_DOWN && footerKey((ViewGroup) row, v, key));
+            }
             return new RecyclerView.ViewHolder(row) { };
         }
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_app, parent, false);

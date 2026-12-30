@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="84dp">
+<!-- After the last row of apps: App library, Launcher settings, Play Store and Edit dock. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="84dp"
+    android:orientation="horizontal" android:gravity="center">
     <TextView android:id="@+id/btnLibrary" style="@style/TopButton"
-        android:layout_gravity="center" android:text="@string/app_library"
-        android:drawableStart="@drawable/ic_apps_pill" />
-</FrameLayout>
+        android:text="@string/app_library" android:drawableStart="@drawable/ic_apps_pill" />
+    <TextView android:id="@+id/btnFooterSettings" style="@style/TopButton"
+        android:text="@string/launcher_settings" android:drawableStart="@drawable/ic_home_settings_pill" />
+    <TextView android:id="@+id/btnFooterStore" style="@style/TopButton"
+        android:text="@string/play_store" android:drawableStart="@drawable/ic_store" />
+    <TextView android:id="@+id/btnFooterDock" style="@style/TopButton"
+        android:text="@string/dock_edit" android:drawableStart="@drawable/ic_swap_vert" />
+</LinearLayout>

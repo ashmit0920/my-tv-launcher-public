@@ -2767,6 +2767,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    @Override public void onFooterButton(int id) {
+        if (id == R.id.btnFooterSettings) {
+            startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+        } else if (id == R.id.btnFooterDock) {
+            startDockEdit();
+        } else if (id == R.id.btnFooterStore) {
+            Intent store = getPackageManager().getLeanbackLaunchIntentForPackage("com.android.vending");
+            if (store != null) open(store);
+        }
+    }
+
     @Override public void onLibraryUp() {
         if (adapter.appCount() == 0) { firstTopButton().requestFocus(); return; }
         int lastRow = ((adapter.appCount() - 1) / COLUMNS) * COLUMNS;

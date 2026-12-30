@@ -4,6 +4,7 @@
   "single_row": true,
   "dock_band_all": true,
   "background_color": "#05070C",
+  "dock_buddy": true,
   "roast_mode": true,
   "greeting_name": "Your Name!",
   "wallpaper": true,

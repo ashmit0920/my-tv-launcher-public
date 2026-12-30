@@ -731,8 +731,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
+        if (dockRow) grid.addItemDecoration(dockDecoration = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
                 singleRow, cfg.dockBandAll));
+        if (dockDecoration != null && Config.dockBuddy) dockDecoration.buddy = getDrawable(R.drawable.dock_buddy);
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -1618,6 +1619,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return super.dispatchKeyEvent(event);   // arrows navigate; OK on a top-bar pill works as usual
     }
 
+    private DockDecoration dockDecoration;
+    private android.animation.ValueAnimator buddyAnimator;
+
+    private void moveBuddy(float from, float to, float turn, long delay, long ms, android.animation.TimeInterpolator how) {
+        if (dockDecoration == null || dockDecoration.buddy == null) return;
+        if (buddyAnimator != null) buddyAnimator.cancel();
+        buddyAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        buddyAnimator.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            dockDecoration.buddyDrop = from + (to - from) * t;
+            dockDecoration.buddyTurn = turn * t;
+            grid.invalidate();
+        });
+        buddyAnimator.setInterpolator(how);
+        buddyAnimator.setStartDelay(delay);
+        buddyAnimator.setDuration(ms).start();
+    }
+
     private final SecretCode secretCode = new SecretCode();
     /** The secret code's few seconds: the tiles are on the floor and keys are swallowed. */
     private boolean gravityOff;
@@ -1657,6 +1676,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     .setInterpolator(new android.view.animation.AccelerateInterpolator(1.8f))
                     .setStartDelay(i * 90L).setDuration(750).start();
         }
+        // He holds on a little longer than everything else.
+        moveBuddy(0f, root.getHeight(), 200f, 1900, 800, new android.view.animation.AccelerateInterpolator(1.6f));
         secretText = new TextView(this);
         secretText.setText("YOU BROKE IT.");
         secretText.setTextSize(52);
@@ -1680,6 +1701,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             view.animate().translationY(0f).setInterpolator(new android.view.animation.BounceInterpolator())
                     .setStartDelay(i * 70L).setDuration(1000).start();
         }
+        moveBuddy(-root.getHeight(), 0f, 0f, 300, 1100, new android.view.animation.BounceInterpolator());
         handler.postDelayed(secretEnd, 1100 + fallen.size() * 70L);
     }
 
@@ -1696,6 +1718,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             view.setRotation(0f);
         }
         fallen.clear();
+        if (buddyAnimator != null) buddyAnimator.cancel();
+        if (dockDecoration != null) dockDecoration.buddyDrop = dockDecoration.buddyTurn = 0f;
+        grid.invalidate();
         root.removeView(secretText);
         secretText = null;
         if (refocus) focusTile(Math.max(0, Math.min(lastFocused, adapter.appCount() - 1)));

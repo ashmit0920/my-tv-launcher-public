@@ -439,6 +439,8 @@ final class Config {
 
     /** Theme key tile_shape: wide (16:9, the default), soft (rounder 16:9), pill, square or circle. */
     static volatile String tileShape = "wide";
+    /** Theme key dock_buddy. */
+    static volatile boolean dockBuddy;
 
     static boolean iconShape() {
         return "square".equals(tileShape) || "circle".equals(tileShape);
@@ -716,6 +718,7 @@ final class Config {
             glassStyle = string(json, "glass_style", glassStyle);
         }
         Roast.on = json != null && bool(json, "roast_mode", false);
+        dockBuddy = json != null && bool(json, "dock_buddy", false);
         tileShape = json == null ? "wide" : string(json, "tile_shape", "wide");
         if (iconShape()) uniformTiles = true;   // square and circle show the app's icon, not its wide banner
         // A top-bar app is moved there, not copied: it leaves the grid.

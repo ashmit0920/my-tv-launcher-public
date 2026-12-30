@@ -148,5 +148,25 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         }
         c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);
+        buddyX = rect.right - 78 * density;
+        buddyY = rect.top;
+    }
+
+    /** Theme key dock_buddy: someone sitting on the band's top edge at the right; null for nobody. */
+    android.graphics.drawable.Drawable buddy;
+    private float buddyX, buddyY;
+    /** Set while the secret code throws the buddy off the dock. */
+    float buddyDrop, buddyTurn;
+
+    @Override
+    public void onDrawOver(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+        if (buddy == null || buddyY == 0) return;
+        int w = buddy.getIntrinsicWidth(), h = buddy.getIntrinsicHeight();
+        c.save();
+        c.translate(buddyX - w / 2f, buddyY - h * 92f / 130f + buddyDrop);   // the seat is 92/130 down the picture
+        c.rotate(buddyTurn, w / 2f, h / 2f);
+        buddy.setBounds(0, 0, w, h);
+        buddy.draw(c);
+        c.restore();
     }
 }

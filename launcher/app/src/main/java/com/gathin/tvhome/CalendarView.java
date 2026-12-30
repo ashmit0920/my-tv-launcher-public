@@ -43,7 +43,7 @@ final class CalendarView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
-    private final Shader sheen = new LinearGradient(0, 14, 0, 526, 0x3DFFFFFF, 0x12FFFFFF, Shader.TileMode.CLAMP);
+    private final Shader sheen = new LinearGradient(0, 14, 0, 526, 0x29FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP);
     private final Typeface light, regular, medium;
     private final Locale locale = Locale.getDefault();
     private final LocalDate today = LocalDate.now();
@@ -181,7 +181,7 @@ final class CalendarView extends View {
             paint.setColor(WHITE);
             canvas.drawBitmap(around, null, box, paint);
         }
-        canvas.drawColor(0x59000000);
+        canvas.drawColor(0x99000000);
         canvas.scale(SCALE, SCALE, 480, 270);
         glass(canvas);
         if (month) drawMonth(canvas);
@@ -195,7 +195,7 @@ final class CalendarView extends View {
         paint.setShader(behind);
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setShader(null);
-        paint.setColor(0x9E080A12);   // keeps the numbers readable over a bright photo
+        paint.setColor(0xC4080A12);   // keeps the numbers readable over a bright photo
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setColor(WHITE);
         paint.setShader(sheen);

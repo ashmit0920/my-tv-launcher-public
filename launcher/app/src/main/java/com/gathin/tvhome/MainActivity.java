@@ -586,6 +586,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // The clock's own white for the date and the line before it, instead of their dimmed whites.
             ((TextView) findViewById(R.id.date)).setTextColor(Color.WHITE);
             findViewById(R.id.clockDivider).setBackgroundColor(Color.WHITE);
+            // Readable over a bright sky too: solid white with a soft shadow for everything in the header.
+            greetingColor = Color.WHITE;
+            for (int id : new int[] {R.id.greeting, R.id.clock, R.id.ampm, R.id.date}) {
+                TextView text = findViewById(id);
+                text.setTextColor(Color.WHITE);
+                text.setShadowLayer(7 * density, 0, density, 0xB0000000);
+            }
         }
         if (getResources().getBoolean(R.bool.rtl_menu_bar)) {
             // Center Hebrew greetings over the numeric time, independent of a visible AM/PM label. The clock's row
@@ -3052,7 +3059,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.setText(!roast.isEmpty() ? roast : greetingName.isEmpty() ? getString(res)
                     : getString(R.string.greeting_with_name, getString(res), greetingName));
             greeting.setTextColor(roast.isEmpty() ? greetingColor : 0xFFFFFFFF);
-            if (Roast.on) greeting.setShadowLayer(6 * density, 0, density, 0xA0000000);
         }
         if (shamsi) shamsiDate.setText(Shamsi.today(getResources()));
         if (lunar) lunarDate.setText(Lunar.today(getResources(), lunarOffset));

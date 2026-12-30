@@ -34,7 +34,7 @@ final class ContinueRow extends LinearLayout {
 
     private final Listener listener;
     private final float density;
-    private final LinearLayout cards;
+    private LinearLayout cards;
     private int last;
 
     ContinueRow(Context ctx, Typeface font, Listener listener) {
@@ -55,6 +55,11 @@ final class ContinueRow extends LinearLayout {
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFocusable(false);
         scroll.setSmoothScrollingEnabled(false);   // at rest before the bubble is told where to go
+        // The row can move after a card took focus: send the bubble to where the card has ended up.
+        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            View card = getFocusedCard();
+            if (card != null) listener.onCardFocused(card, dp(15));
+        });
         cards = new LinearLayout(ctx);
         cards.setPadding(dp(12), 0, dp(12), 0);
         scroll.addView(cards);
@@ -74,6 +79,11 @@ final class ContinueRow extends LinearLayout {
         }
         setVisibility(cards.getChildCount() == 0 ? GONE : VISIBLE);
         if (had && !focusCard()) listener.onLeave(true);
+    }
+
+    private View getFocusedCard() {
+        View focused = cards == null ? null : cards.getFocusedChild();
+        return focused != null && focused.isFocused() ? focused : null;
     }
 
     boolean owns(View v) {

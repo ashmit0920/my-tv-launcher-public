@@ -147,15 +147,29 @@ final class WeatherStrip extends View {
             drawStrip(canvas, width, now, hour, zone);
             return;
         }
-        // One turns into the other: the card's words fade out over the first half, and the strip's in over the second.
-        float height = getHeight() / density;
-        glass(canvas, paint, width, height, HomeCards.ROUND);
-        boolean strip = open > 0.5f;
-        canvas.translate(0, (height - (strip ? HEIGHT : HomeCards.HEIGHT)) / 2);
-        int layer = canvas.saveLayerAlpha(0, 0, width, HomeCards.HEIGHT, Math.round(255 * Math.abs(2 * open - 1)));
-        if (strip) drawStrip(canvas, width, now, hour, zone);
-        else drawCard(canvas, width, now, hour, zone);
+        glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND);
+        float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f;
+        drawCard(canvas, small, now, hour, zone);
+        if (open < 0.3f) return;
+        // The hours come in to its right as it opens.
+        int layer = canvas.saveLayerAlpha(0, 0, width, HomeCards.HEIGHT, Math.round(255 * (open - 0.3f) / 0.7f));
+        canvas.clipRect(0, 0, width - 10, HomeCards.HEIGHT);
+        paint.setColor(0x33FFFFFF);
+        canvas.drawRect(small + 6, 28, small + 7, HomeCards.HEIGHT - 28, paint);
+        paint.setTextAlign(Paint.Align.CENTER);
+        long mark = Weather.nextMark(now, zone);
+        float from = small + 54, step = (HomeCards.WIDTH - 50 - from) / (MARKS - 1);
+        for (int i = 0; i < MARKS; i++, mark += 3 * Weather.HOUR) {
+            int at = weather.at(mark);
+            if (at < 0) break;
+            float middle = from + i * step;
+            int clock = Instant.ofEpochMilli(mark).atZone(zone).getHour();
+            text(canvas, (clock % 12 == 0 ? 12 : clock % 12) + (clock < 12 ? " AM" : " PM"), middle, 42, 14, regular, DIM);
+            icon(canvas, at, middle - 18, 55, 36);
+            text(canvas, Math.round(weather.temperature[at]) + "°", middle, 121, 20, medium, WHITE);
+        }
         canvas.restoreToCount(layer);
+        paint.setTextAlign(Paint.Align.LEFT);
     }
 
     private void drawStrip(Canvas canvas, float width, long now, int hour, ZoneId zone) {

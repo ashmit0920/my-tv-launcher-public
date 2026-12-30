@@ -28,7 +28,7 @@ import java.util.Random;
 
 /**
  * Theme key home_cards: the weather, a pick of films and series, and the next holiday, side by side over the dock. OK
- * opens the weather to the whole width, and the other two then wait past the screen's edge for the row to scroll.
+ * opens the weather to the whole width; OK again, or going on to the next card, makes it small.
  */
 final class HomeCards extends ViewGroup {
     interface Listener {
@@ -38,8 +38,9 @@ final class HomeCards extends ViewGroup {
         void onCalendar();
     }
 
-    static final int HEIGHT = 150, ROUND = 28;
-    private static final int GAP = 14, WHITE = 0xFFFFFFFF, DIM = 0xA6FFFFFF, ORANGE = 0xFFFF9F2E;
+    /** In dp; the width is the dock's. */
+    static final int WIDTH = 846, HEIGHT = 150, ROUND = 28, GAP = 14;
+    private static final int WHITE = 0xFFFFFFFF, DIM = 0xA6FFFFFF, ORANGE = 0xFFFF9F2E;
 
     private final float density = getResources().getDisplayMetrics().density;
     private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
@@ -48,8 +49,8 @@ final class HomeCards extends ViewGroup {
     private final WeatherStrip weather;
     private final Roulette roulette;
     private final Holiday holiday;
-    /** How far the weather is open, and how far the row has scrolled on to the other two; both 0 to 1. */
-    private float open, scroll;
+    /** How far the weather is open, 0 to 1. */
+    private float open;
     private boolean opened;
     private ValueAnimator animator;
 
@@ -68,9 +69,7 @@ final class HomeCards extends ViewGroup {
         open = opened ? 1 : 0;
         weather.setOpen(open);
         weather.setOnClickListener(v -> {
-            opened = !opened;
-            weather.keepOpen(opened);
-            move();
+            setOpened(!opened);
         });
         add(weather);
         add(roulette);
@@ -84,12 +83,10 @@ final class HomeCards extends ViewGroup {
         card.setOnFocusChangeListener((v, focused) -> {
             if (focused) {
                 listener.onCardFocused(v, ROUND * density);
-                move();
+                if (v != weather) setOpened(false);
             } else {
                 post(() -> {
-                    if (hasFocus()) return;
-                    setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
-                    move();
+                    if (!hasFocus()) setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
                 });
             }
         });
@@ -106,17 +103,14 @@ final class HomeCards extends ViewGroup {
         });
     }
 
-    /** Brings the row to where the open weather and the focused card want it. */
-    private void move() {
-        float toOpen = opened ? 1 : 0, toScroll = opened && (roulette.isFocused() || holiday.isFocused()) ? 1 : 0;
+    private void setOpened(boolean opened) {
+        if (this.opened == opened) return;
+        this.opened = opened;
+        weather.keepOpen(opened);
         if (animator != null) animator.cancel();
-        if (toOpen == open && toScroll == scroll) return;
-        float fromOpen = open, fromScroll = scroll;
-        animator = ValueAnimator.ofFloat(0f, 1f);
+        animator = ValueAnimator.ofFloat(open, opened ? 1f : 0f);
         animator.addUpdateListener(a -> {
-            float t = (float) a.getAnimatedValue();
-            open = fromOpen + (toOpen - fromOpen) * t;
-            scroll = fromScroll + (toScroll - fromScroll) * t;
+            open = (float) a.getAnimatedValue();
             weather.setOpen(open);
             place();
             View card = getFocusedChild();
@@ -137,16 +131,15 @@ final class HomeCards extends ViewGroup {
     private void place() {
         int width = getWidth(), height = getHeight(), gap = Math.round(GAP * density), small = (width - 2 * gap) / 3;
         if (width == 0) return;
-        int wide = Math.round(small + (width - small) * open), low = Math.round((HEIGHT - WeatherStrip.HEIGHT) / 2f * density * open);
-        int x = -Math.round(scroll * (wide + 2 * gap + 2 * small - width));
-        put(weather, x, low, wide, height - 2 * low);
-        put(roulette, x + wide + gap, 0, small, height);
-        put(holiday, x + wide + 2 * gap + small, 0, small, height);
+        int wide = Math.round(small + (width - small) * open);
+        put(weather, 0, wide, height);
+        put(roulette, wide + gap, small, height);
+        put(holiday, wide + 2 * gap + small, small, height);
     }
 
-    private static void put(View card, int x, int y, int width, int height) {
+    private static void put(View card, int x, int width, int height) {
         card.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
-        card.layout(x, y, x + width, y + height);
+        card.layout(x, 0, x + width, height);
     }
 
     /** The card over (or under) this view; the open weather is over everything. */

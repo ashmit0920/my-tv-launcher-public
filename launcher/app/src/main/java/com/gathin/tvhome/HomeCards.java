@@ -320,13 +320,13 @@ final class HomeCards extends ViewGroup {
             this.shade = shade;
             setContentDescription("Surprise me");
             setOnClickListener(v -> {
-                if (turn >= 0) return;
+                if (turn < 0) start();
+            });
+            setOnLongClickListener(v -> {
+                if (turn >= 0) return true;
                 Intent open = picked == null ? null : ContinueRow.intent(getContext(), picked);
                 if (open != null) listener.onOpen(open);
                 else start();
-            });
-            setOnLongClickListener(v -> {
-                if (turn < 0) start();
                 return true;
             });
         }
@@ -371,7 +371,7 @@ final class HomeCards extends ViewGroup {
             if (picked != null) {
                 text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);
                 text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFFFB3D8, room);
-                text(canvas, paint, "OK plays it · Hold OK to spin again", 22, 135, 12, regular, DIM, room);
+                text(canvas, paint, "OK spins again · Hold OK to play", 22, 135, 12, regular, DIM, room);
                 return;
             }
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK, Roulette.this.isFocused());

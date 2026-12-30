@@ -1,6 +1,6 @@
 # Every change, commit by commit
 
-The 87 commits made on top of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (from its commit `bd19f087`), oldest first. Each is one change, so that each can be undone alone. Start with [MY-TV.md](../MY-TV.md) for the whole picture.
+The 88 commits made on top of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (from its commit `bd19f087`), oldest first. Each is one change, so that each can be undone alone. Start with [MY-TV.md](../MY-TV.md) for the whole picture.
 
 ```sh
 git show <commit>      # exactly what it changed
@@ -98,3 +98,4 @@ git revert <commit>    # undo it, keeping everything else
 | 85 | `c12a8f42` | Weather | Weather card: a moving sky, India's air quality index and what it feels like; opened, one useful line, a curve and tomorrow | The weather card gets a sky that moves with the weather, India's air quality index and what it feels like. Opened: one useful line, a temperature curve and tomorrow. New files `Air.java` and `WeatherSky.java`. |  |
 | 86 | `d2b7f66c` | Surprise Me | Surprise Me: OK spins again, holding OK plays the pick | OK spins again and holding OK plays the pick; it was the other way round. |  |
 | 87 | `72c945d5` | Weather | Weather card: PM2.5 and PM10 when it is open | PM2.5 and PM10 for this hour in the opened card, each with the colour of its own scale. |  |
+| 88 | `a841317f` | Wallpaper | Wallpaper: seven dark night photos | Seven dark night photos after the midnight gradient, to balance the light ones: lakes, northern lights, the Milky Way and Yosemite. Captions and credits included. |  |

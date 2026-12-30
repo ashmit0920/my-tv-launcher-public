@@ -269,7 +269,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean singleRow;
     /** single_row: the App Library, Launcher Settings and Edit Dock buttons under the dock; null otherwise. */
     private View dockFooter;
-    private boolean dockFooterShown;
     private ContinueRow continueRow;
     private Typeface continueFont;
 
@@ -279,6 +278,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Rect r = tileRect;
         r.set(0, 0, card.getWidth(), card.getHeight());
         root.offsetDescendantRectToMyCoords(card, r);
+        r.offset(0, Math.round(belowShift(belowLevel)));   // where the row is sliding to
         float grow = 3f * density, pad = 6f * density;   // pad matches GlassView's glow inset
         int w = Math.round(r.width() + 2 * (grow + pad)), h = Math.round(r.height() + 2 * (grow + pad));
         resizeGlass(w, h, true);
@@ -305,14 +305,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (continueRow == null || checkSelfPermission("android.permission.READ_TV_LISTINGS") != PackageManager.PERMISSION_GRANTED) return;
         Context app = getApplicationContext();
         new Thread(() -> {
-            List<WatchNextItem> items;
+            ContinueApps.Rows rows;
             try {
-                items = ContinueApps.load(app);
+                rows = ContinueApps.load(app);
             } catch (RuntimeException e) {
                 return;
             }
             handler.post(() -> {
-                if (!isDestroyed()) continueRow.show(items, continueFont);
+                if (isDestroyed()) return;
+                continueRow.show(rows.started, continueFont);
+                suggestedRow.show(rows.suggested, continueFont);
             });
         }, "ContinueRow").start();
     }
@@ -797,33 +799,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             below.setClipChildren(false);
             if (Config.continueRow) {
                 continueFont = ((TextView) findViewById(R.id.greeting)).getTypeface();
-                continueRow = new ContinueRow(this, continueFont, new ContinueRow.Listener() {
-                    @Override public void onCardFocused(View card, float radius) {
-                        showDockFooter(true);
-                        libraryFocusPending = false;
-                        hideHero();
-                        glassOnCard(card, radius);
-                    }
-
-                    @Override public void onLeave(boolean up) {
-                        if (up) focusTile(Math.max(0, Math.min(lastFocused, adapter.appCount() - 1)));
-                        else focusLibrary();
-                    }
-
-                    @Override public void onOpen(Intent intent) {
-                        open(intent);
-                    }
-                });
+                continueRow = new ContinueRow(this, "Continue Watching", continueFont, rowListener(true));
+                suggestedRow = new ContinueRow(this, "Suggested", continueFont, rowListener(false));
                 below.addView(continueRow);
+                below.addView(suggestedRow);
             }
             View buttons = getLayoutInflater().inflate(R.layout.row_app_library, below, false);
             below.addView(buttons);
             dockFooter = below;
             dockFooter.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
-            // The row can fill or empty while it is on screen: the dock keeps sitting right above it.
+            // The rows can fill or empty while they are on screen: keep everything in its place.
             dockFooter.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                if (dockFooterShown && b - t != ob - ot) grid.post(() -> grid.animate().translationY(-dockFooter.getHeight()).setDuration(120).start());
+                if (belowLevel > 0 && b - t != ob - ot) v.post(() -> placeBelow(true));
             });
             dockFooter.setAlpha(0f);
             adapter.wireFooter(buttons);
@@ -1563,7 +1551,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** Hides the glass when focus leaves the tiles (added in onCreate, removed in onDestroy). */
     private final ViewTreeObserver.OnGlobalFocusChangeListener glassFocusListener = (oldF, newF) -> {
         boolean onTile = newF != null && newF.getId() == R.id.card;
-        if (!onTile && (this.continueRow == null || !this.continueRow.owns(newF))) hideGlass();
+        if (!onTile && (this.continueRow == null || !this.continueRow.owns(newF) && !this.suggestedRow.owns(newF))) hideGlass();
     };
 
     /** What the glass was, as a multiple of what it is now: it changes size on the way instead of jumping to it. */
@@ -2862,7 +2850,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                if (dockFooter != null && !reordering && (continueRow == null || !continueRow.focusCard())) focusLibrary();
+                if (dockFooter != null && !reordering && (continueRow == null || !continueRow.focusCard() && !suggestedRow.focusCard())) focusLibrary();
                 return true;
             }
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -2904,20 +2892,73 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return true;
     }
 
-    /** single_row: slides the dock up and shows the buttons under it, or puts the dock back at the bottom. */
+    /**
+     * What is under the dock: 0 nothing, the dock at the bottom; 1 its first row, with the next one peeking in;
+     * 2 everything, the dock gone from the screen when the rows need its room.
+     */
+    private int belowLevel;
+
     private void showDockFooter(boolean show) {
-        if (dockFooter == null || dockFooterShown == show) return;
-        dockFooterShown = show;
-        float up = show ? -dockFooter.getHeight() : 0f;
+        setBelow(show ? 2 : 0);
+    }
+
+    private void setBelow(int level) {
+        if (dockFooter == null || belowLevel == level) return;
+        belowLevel = level;
+        placeBelow(false);
+    }
+
+    /** The rows that fit under the dock, with the header and whoever sits on the dock clear above it. */
+    private boolean fitsBelow() {
+        return dockFooter.getHeight() <= 230 * density;
+    }
+
+    /** How far the rows sit below their place while only the first of them is needed. */
+    private float belowShift(int level) {
+        return level == 1 && !fitsBelow() ? dockFooter.getHeight() - 216 * density : 0f;
+    }
+
+    private void placeBelow(boolean quick) {
+        int h = dockFooter.getHeight();
+        float up = belowLevel == 0 ? 0f : -(h - belowShift(belowLevel)), shift = belowShift(belowLevel);
+        float dock = belowLevel == 2 && !fitsBelow() ? 0f : 1f, below = belowLevel == 0 ? 0f : 1f;
         dockFooter.animate().cancel();
         grid.animate().cancel();
         if (animations) {
-            grid.animate().translationY(up).setDuration(200).start();
-            dockFooter.animate().alpha(show ? 1f : 0f).setDuration(show ? 200 : 120).start();
+            int ms = quick ? 120 : 200;
+            grid.animate().translationY(up).alpha(dock).setDuration(ms).start();
+            dockFooter.animate().translationY(shift).alpha(below).setDuration(belowLevel == 0 ? 120 : ms).start();
         } else {
             grid.setTranslationY(up);
-            dockFooter.setAlpha(show ? 1f : 0f);
+            grid.setAlpha(dock);
+            dockFooter.setTranslationY(shift);
+            dockFooter.setAlpha(below);
         }
+    }
+
+    private ContinueRow suggestedRow;
+
+    private ContinueRow.Listener rowListener(boolean first) {
+        return new ContinueRow.Listener() {
+            @Override public void onCardFocused(View card, float radius) {
+                setBelow(first || continueRow.getVisibility() != View.VISIBLE ? 1 : 2);
+                libraryFocusPending = false;
+                hideHero();
+                glassOnCard(card, radius);
+            }
+
+            @Override public void onLeave(boolean up) {
+                if (up) {
+                    if (first || !continueRow.focusCard()) focusTile(Math.max(0, Math.min(lastFocused, adapter.appCount() - 1)));
+                } else if (!first || !suggestedRow.focusCard()) {
+                    focusLibrary();
+                }
+            }
+
+            @Override public void onOpen(Intent intent) {
+                open(intent);
+            }
+        };
     }
 
     @Override public void onLibraryFocused() {
@@ -3115,7 +3156,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     @Override public void onLibraryUp() {
-        if (continueRow != null && continueRow.focusCard()) return;
+        if (continueRow != null && (suggestedRow.focusCard() || continueRow.focusCard())) return;
         if (dockFooter != null && adapter.appCount() > 0) { focusTile(Math.min(lastFocused, adapter.appCount() - 1)); return; }
         if (adapter.appCount() == 0) { firstTopButton().requestFocus(); return; }
         int lastRow = ((adapter.appCount() - 1) / COLUMNS) * COLUMNS;

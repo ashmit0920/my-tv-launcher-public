@@ -23,12 +23,21 @@ public class ContinueAppsTest {
     private final List<WatchNextItem> all = Arrays.asList(item("hot", "h1", false), item("hot", "idea", true),
             item("yt", "y1", true), item("yt", "y2", true), item("prime", "p1", true));
 
-    @Test public void continueFirstThenAppsInTurn() {
-        assertEquals("h1,y1,p1,y2", titles(ContinueApps.arrange(all, Collections.emptySet())));
+    @Test public void startedAndSuggestedAreSeparateRows() {
+        ContinueApps.Rows rows = ContinueApps.arrange(all, Collections.emptySet());
+        assertEquals("h1", titles(rows.started));
+        assertEquals("idea,y1,p1,y2", titles(rows.suggested));
     }
 
-    @Test public void switchedOffAppsLeave() {
-        assertEquals("h1,p1", titles(ContinueApps.arrange(all, Collections.singleton("yt"))));
+    @Test public void notStartedIsNotSomethingToContinue() {
+        WatchNextItem next = new WatchNextItem(1, "next", null, "hot", "hot", null, null, 1, 0, 10, 1);
+        assertEquals("", titles(ContinueApps.arrange(Collections.singletonList(next), Collections.emptySet()).started));
+    }
+
+    @Test public void switchedOffAppsLeaveBothRows() {
+        ContinueApps.Rows rows = ContinueApps.arrange(all, Collections.singleton("hot"));
+        assertEquals("", titles(rows.started));
+        assertEquals("y1,p1,y2", titles(rows.suggested));
     }
 
     @Test public void saysWhatAnAppShares() {

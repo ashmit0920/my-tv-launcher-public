@@ -196,7 +196,7 @@ public final class LauncherSettingsActivity extends Activity {
         for (java.util.Map.Entry<String, String> app : ContinueApps.publishers(this).entrySet()) {
             if (!off.contains(app.getValue())) names.add(app.getKey());
         }
-        continueAppsChoice.setText("Continue Watching apps: " + (names.isEmpty() ? getString(R.string.off) : String.join(", ", names)));
+        continueAppsChoice.setText("Continue Watching and Suggested apps: " + (names.isEmpty() ? getString(R.string.off) : String.join(", ", names)));
         continueAppsChoice.setSingleLine(true);
         continueAppsChoice.setEllipsize(android.text.TextUtils.TruncateAt.END);
     }
@@ -219,7 +219,7 @@ public final class LauncherSettingsActivity extends Activity {
                 boolean[] on = new boolean[packages.length];
                 for (int i = 0; i < on.length; i++) on[i] = !off.contains(packages[i]);
                 new AlertDialog.Builder(this)
-                        .setTitle("Continue Watching apps")
+                        .setTitle("Continue Watching and Suggested apps")
                         .setMultiChoiceItems(names, on, (dialog, which, checked) -> {
                             if (checked) off.remove(packages[which]);
                             else off.add(packages[which]);

@@ -36,16 +36,18 @@ final class ContinueRow extends LinearLayout {
     private final float density;
     private LinearLayout cards;
     private int last;
+    private String shown = "";
 
-    ContinueRow(Context ctx, Typeface font, Listener listener) {
+    ContinueRow(Context ctx, String name, Typeface font, Listener listener) {
         super(ctx);
         this.listener = listener;
         density = getResources().getDisplayMetrics().density;
         setOrientation(VERTICAL);
         setClipChildren(false);
+        setPadding(0, 0, 0, dp(6));
         setVisibility(GONE);
         TextView heading = new TextView(ctx);
-        heading.setText("Continue Watching");
+        heading.setText(name);
         heading.setTextColor(WHITE);
         heading.setTextSize(16);
         heading.setTypeface(font);
@@ -71,6 +73,11 @@ final class ContinueRow extends LinearLayout {
     }
 
     void show(List<WatchNextItem> items, Typeface font) {
+        // Coming back to the same titles keeps the cards, their pictures and the place in the row.
+        StringBuilder now = new StringBuilder();
+        for (WatchNextItem item : items) now.append(item.packageName).append(item.displayTitle()).append(item.lastPlaybackPositionMillis).append('\n');
+        if (now.toString().equals(shown)) return;
+        shown = now.toString();
         boolean had = cards.hasFocus();
         cards.removeAllViews();
         for (WatchNextItem item : items) {
@@ -129,7 +136,7 @@ final class ContinueRow extends LinearLayout {
         card.addView(text, new FrameLayout.LayoutParams(MATCH, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         text.addView(line(item.title, 13, WHITE, font));
         String full = item.displayTitle(), more = full.length() > item.title.length() ? full.substring(item.title.length() + 3) : "";
-        text.addView(line(item.suggested ? "Suggested · " + item.applicationLabel : more.isEmpty() ? item.applicationLabel : more, 10.5f, 0xCCFFFFFF, font));
+        text.addView(line(item.suggested ? item.applicationLabel : more.isEmpty() ? item.applicationLabel : more, 10.5f, 0xCCFFFFFF, font));
         if (item.durationMillis > 0 && item.lastPlaybackPositionMillis > 0) {
             ProgressBar bar = new ProgressBar(getContext(), null, android.R.attr.progressBarStyleHorizontal);
             LayerDrawable layers = new LayerDrawable(new Drawable[] {shape(0x66FFFFFF, dp(2)),

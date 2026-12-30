@@ -53,13 +53,25 @@ final class Birthdays {
 
     /** The first birthday or holiday from this day on, itself included; null when there is none. */
     static LocalDate nextEvent(LocalDate day) {
-        LocalDate next = Holidays.next(day);
+        LocalDate holiday = Holidays.next(day), birthday = next(day);
+        return holiday == null || birthday != null && birthday.isBefore(holiday) ? birthday : holiday;
+    }
+
+    /** The first birthday from this day on, itself included, or null. */
+    static LocalDate next(LocalDate day) {
+        LocalDate next = null;
         for (MonthDay each : days.keySet()) {
             LocalDate date = each.atYear(day.getYear());
             if (date.isBefore(day)) date = each.atYear(day.getYear() + 1);
             if (next == null || date.isBefore(next)) next = date;
         }
         return next;
+    }
+
+    /** The birthday to celebrate on the home card: one today or in the next five days, or null. */
+    static LocalDate soon(LocalDate day) {
+        LocalDate next = next(day);
+        return next == null || next.isAfter(day.plusDays(5)) ? null : next;
     }
 
     /** What the day is, birthday first, or null. */

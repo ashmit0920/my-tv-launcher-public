@@ -40,6 +40,20 @@ public class CalendarViewTest {
         assertEquals("Ravi Kumar's Birthday, Bo's Birthday", days.get(java.time.MonthDay.of(7, 9)));
     }
 
+    @Test public void birthdayCardFiveDaysAhead() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("birthdays").toFile(), file = new java.io.File(dir, Birthdays.FILE_NAME);
+        java.nio.file.Files.write(file.toPath(), "02-01 Asha".getBytes("UTF-8"));
+        Birthdays.load(dir);
+        LocalDate day = LocalDate.of(2027, 1, 2);
+        assertNull(Birthdays.soon(LocalDate.of(2026, 12, 27)));
+        assertEquals(day, Birthdays.soon(LocalDate.of(2026, 12, 28)));
+        assertEquals(day, Birthdays.soon(day));
+        assertNull(Birthdays.soon(LocalDate.of(2027, 1, 3)));
+        file.delete();
+        dir.delete();
+        Birthdays.load(null);
+    }
+
     @Test public void holidays() {
         assertEquals("Diwali", Holidays.on(LocalDate.of(2027, 10, 29)));
         assertEquals("Republic Day", Holidays.on(LocalDate.of(2027, 1, 26)));

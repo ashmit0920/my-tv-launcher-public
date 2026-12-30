@@ -46,7 +46,7 @@ final class HomeCards extends ViewGroup {
     static final int WIDTH = 846, HEIGHT = 150, ROUND = 28, GAP = 14;
     private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
     /** Each card's own colour, in its glass and its name. */
-    static final int BLUE = 0xFF5DB8FF, PINK = 0xFFFF6FB5, ORANGE = 0xFFFFA63D;
+    static final int BLUE = 0xFF5DB8FF, PINK = 0xFFFF6FB5, ORANGE = 0xFFFFA63D, VIOLET = 0xFFB57BFF;
 
     private final float density = getResources().getDisplayMetrics().density;
     private final Typeface thin = getResources().getFont(R.font.outfit_extralight), regular = getResources().getFont(R.font.outfit_regular),
@@ -82,6 +82,11 @@ final class HomeCards extends ViewGroup {
         add(holiday);
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ((ViewGroup) getParent()).setClipChildren(false);   // for what reaches over the cards' edges
+    }
+
     private void add(View card) {
         addView(card);
         card.setFocusable(true);
@@ -112,7 +117,7 @@ final class HomeCards extends ViewGroup {
     }
 
     private int colorOf(View card) {
-        return card == weather ? BLUE : card == roulette ? PINK : ORANGE;
+        return card == weather ? BLUE : card == roulette ? PINK : Birthdays.soon(LocalDate.now()) != null ? VIOLET : ORANGE;
     }
 
     private void setOpened(boolean opened) {
@@ -147,6 +152,10 @@ final class HomeCards extends ViewGroup {
         put(weather, 0, wide, height);
         put(roulette, wide + gap, small, height);
         put(holiday, wide + 2 * gap + small, small, height);
+        // Nothing cuts the cards at the row's end (the birthday's decorations reach out), so they fade out there.
+        float shown = Math.min(1f, (1f - open) * 4f);
+        roulette.setAlpha(shown);
+        holiday.setAlpha(shown);
     }
 
     private static void put(View card, int x, int width, int height) {
@@ -199,10 +208,12 @@ final class HomeCards extends ViewGroup {
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(density, density);
             float width = getWidth() / density, room = width - 44;
-            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, ORANGE, isFocused());
-            LocalDate today = LocalDate.now(), next = Birthdays.nextEvent(today);
-            String title = next != null && Birthdays.on(next) != null ? "Next Birthday" : "Next Holiday";
-            text(canvas, paint, title, 22, 33, 14, medium, isFocused() ? GlassView.lift(ORANGE, 0.6f) : ORANGE, room);
+            LocalDate today = LocalDate.now(), birthday = Birthdays.soon(today), next = birthday != null ? birthday : Holidays.next(today);
+            String title = birthday == null ? "Next Holiday" : birthday.equals(today) ? "Happy Birthday!" : "Next Birthday";
+            int color = birthday != null ? VIOLET : ORANGE;
+            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null);
+            if (birthday != null) decorate(canvas, width);
+            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null ? GlassView.lift(color, 0.6f) : color, room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
                 return;
@@ -211,12 +222,49 @@ final class HomeCards extends ViewGroup {
             String big = days == 0 ? "Today" : Long.toString(days);
             text(canvas, paint, big, 20, 90, 56, thin, WHITE, room);
             if (days > 0) text(canvas, paint, days == 1 ? "day to go" : "days to go", 20 + paint.measureText(big) + 12, 90, 16, regular, DIM, room);
-            String name = Birthdays.event(next).replace("*", "");
+            String name = (birthday != null ? Birthdays.on(next) : Holidays.on(next)).replace("*", "");
             text(canvas, paint, name, 22, 114, 15, medium, WHITE, room);
             text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
                     + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, DIM, room);
             setContentDescription(title + ": " + name + ", " + next);
         }
+    }
+
+    /** Confetti and party emoji, some of them over the card's edge. */
+    private void decorate(Canvas canvas, float width) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int[] colors = {0xFFFFD54A, 0xFFFF6FB5, 0xFF5DE0FF, 0xFF7DF08A, 0xFFFF8A5C, 0xFFFFFFFF};
+        Random random = new Random(24);   // the same confetti at every drawing
+        for (int i = 0; i < 46; i++) {
+            // Along the edge: top, bottom and both sides in turn, a little in or out.
+            float off = random.nextFloat() * 20 - 8, along = random.nextFloat();
+            float x = i % 4 < 2 ? along * width : i % 4 == 2 ? off : width - off;
+            float y = i % 4 == 0 ? off : i % 4 == 1 ? HEIGHT - off : along * HEIGHT;
+            paint.setColor(colors[i % colors.length]);
+            canvas.save();
+            canvas.rotate(random.nextInt(180), x, y);
+            if (i % 3 == 0) canvas.drawCircle(x, y, 2.2f, paint);
+            else canvas.drawRoundRect(x - 4, y - 1.6f, x + 4, y + 1.6f, 1, 1, paint);
+            canvas.restore();
+        }
+        emoji(canvas, paint, "\uD83C\uDF82", width - 62, 82, 62, 0);      // cake
+        emoji(canvas, paint, "\uD83C\uDF88", width - 14, 22, 36, 14);     // balloon
+        emoji(canvas, paint, "\uD83C\uDF88", width - 42, 12, 27, -10);
+        emoji(canvas, paint, "\uD83C\uDF89", 4, 6, 30, -14);              // party popper
+        emoji(canvas, paint, "\uD83C\uDF81", width - 14, HEIGHT - 8, 32, 10);   // present
+        emoji(canvas, paint, "\uD83E\uDD73", width - 56, HEIGHT - 12, 26, -8);  // party face
+        emoji(canvas, paint, "\u2728", 6, HEIGHT - 6, 24, 0);              // sparkles
+    }
+
+    /** One emoji around this middle. */
+    private static void emoji(Canvas canvas, Paint paint, String emoji, float x, float y, float size, float turn) {
+        paint.setColor(WHITE);
+        paint.setTextSize(size);
+        paint.setTextAlign(Paint.Align.CENTER);
+        canvas.save();
+        canvas.rotate(turn, x, y);
+        canvas.drawText(emoji, x, y + size * 0.36f, paint);
+        canvas.restore();
     }
 
     // ---- the roulette ----------------------------------------------------------------------------

@@ -29,6 +29,9 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
@@ -1009,6 +1012,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.registerCallback(inputCallback, handler);
+        AudioManager audio = getApplicationContext().getSystemService(AudioManager.class);
+        if (audio != null && btnBluetooth != null) audio.registerAudioDeviceCallback(audioDeviceCallback, handler);
+        updateBluetooth();
         if (cm != null) {
             cm.registerDefaultNetworkCallback(networkCallback);
             cm.registerNetworkCallback(new NetworkRequest.Builder()
@@ -1467,6 +1473,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.unregisterCallback(inputCallback);
+        AudioManager audio = getApplicationContext().getSystemService(AudioManager.class);
+        if (audio != null) audio.unregisterAudioDeviceCallback(audioDeviceCallback);
         if (cm != null) {
             cm.unregisterNetworkCallback(networkCallback);
             cm.unregisterNetworkCallback(vpnCallback);
@@ -2666,6 +2674,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return findViewById(R.id.btnSettings);
     }
 
+    /** The TV's own Bluetooth Audio app (Skyworth): as a top_bar_apps button it gets a status icon. */
+    private static final String BLUETOOTH_APP = "com.smartdevice.duplebluetooth";
+    private TextView btnBluetooth;
+    private ColorStateList bluetoothPlainTint;
+
+    private final AudioDeviceCallback audioDeviceCallback = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { updateBluetooth(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { updateBluetooth(); }
+    };
+
+    /** Audio outputs need no Bluetooth permission, and the TV's remote, always connected, is not one. */
+    private void updateBluetooth() {
+        if (btnBluetooth == null) return;
+        AudioManager am = getApplicationContext().getSystemService(AudioManager.class);
+        boolean connected = false;
+        for (AudioDeviceInfo d : am != null ? am.getDevices(AudioManager.GET_DEVICES_OUTPUTS) : new AudioDeviceInfo[0]) {
+            int type = d.getType();
+            // 23 hearing aid, 26 LE headset, 27 LE speaker: constants newer than minSdk.
+            if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == 23 || type == 26 || type == 27) connected = true;
+        }
+        btnBluetooth.setCompoundDrawableTintList(connected ? getColorStateList(R.color.pill_icon_online) : bluetoothPlainTint);
+    }
+
     /** top_bar_apps buttons, in bar order. */
     private final List<View> topAppButtons = new ArrayList<>();
 
@@ -2702,6 +2733,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             button.setCompoundDrawablesRelative(logo, null, null, null);
             button.setCompoundDrawableTintList(null);
             button.setContentDescription(label);
+            if (BLUETOOTH_APP.equals(pkg)) {
+                // A plain icon like its neighbours, green while Bluetooth audio is connected.
+                button.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_bluetooth, 0, 0, 0);
+                button.setCompoundDrawableTintList(btnWifi.getCompoundDrawableTintList());
+                bluetoothPlainTint = btnWifi.getCompoundDrawableTintList();
+                btnBluetooth = button;
+            }
             Intent target = launch;
             // An input: action switches the TV input, as the tile for the same app does.
             String inputId = LaunchActions.inputId(launchActions.get(pkg));

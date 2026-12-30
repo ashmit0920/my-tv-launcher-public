@@ -35,6 +35,9 @@ final class ContinueRow extends LinearLayout {
     private final Listener listener;
     private final float density;
     private LinearLayout cards;
+    private final TextView heading;
+    private final HorizontalScrollView scroll;
+    private int inset;
     private int last;
     private String shown = "";
 
@@ -46,14 +49,14 @@ final class ContinueRow extends LinearLayout {
         setClipChildren(false);
         setPadding(0, 0, 0, dp(6));
         setVisibility(GONE);
-        TextView heading = new TextView(ctx);
+        heading = new TextView(ctx);
         heading.setText(name);
         heading.setTextColor(WHITE);
         heading.setTextSize(16);
         heading.setTypeface(font);
         heading.setPadding(dp(14), 0, 0, dp(8));
         addView(heading);
-        HorizontalScrollView scroll = new HorizontalScrollView(ctx);
+        scroll = new HorizontalScrollView(ctx);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFocusable(false);
         scroll.setSmoothScrollingEnabled(false);   // at rest before the bubble is told where to go
@@ -66,6 +69,22 @@ final class ContinueRow extends LinearLayout {
         cards.setPadding(dp(12), 0, dp(12), 0);
         scroll.addView(cards);
         addView(scroll);
+    }
+
+    /** Starts the row, name and cards alike, this far in: at the left edge of the dock's first tile. */
+    void setInset(int px) {
+        if (px == inset) return;
+        inset = px;
+        heading.setPadding(px, 0, 0, dp(8));
+        cards.setPadding(px, 0, px, 0);
+    }
+
+    /** Brings a card inside the insets, so the row always comes to rest on the dock's edges. */
+    private void align(View card) {
+        int x = scroll.getScrollX(), room = scroll.getWidth();
+        if (room == 0) return;
+        if (card.getLeft() - inset < x) scroll.scrollTo(card.getLeft() - inset, 0);
+        else if (card.getRight() + inset > x + room) scroll.scrollTo(card.getRight() + inset - room, 0);
     }
 
     private int dp(float v) {
@@ -159,6 +178,10 @@ final class ContinueRow extends LinearLayout {
             v.setForeground(focused ? null : edge);   // the glass bubble is the focused card's edge
             if (!focused) return;
             last = cards.indexOfChild(v);
+            align(v);
+            v.post(() -> {
+                if (v.isFocused()) align(v);
+            });
             listener.onCardFocused(v, round);
         });
         card.setOnKeyListener((v, key, event) -> {

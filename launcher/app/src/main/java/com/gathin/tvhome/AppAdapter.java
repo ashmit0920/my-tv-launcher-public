@@ -1,5 +1,7 @@
 package com.gathin.tvhome;
 
+import android.view.Gravity;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -471,6 +473,37 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         notifyDataSetChanged();
     }
 
+    /** A button after the last row: a round icon that opens out to show its name while focused. */
+    private void footerPill(TextView pill) {
+        float density = ctx.getResources().getDisplayMetrics().density;
+        CharSequence name = pill.getText();
+        int round = Math.round(42 * density), pad = Math.round(10 * density);
+        pill.setContentDescription(name);
+        pill.setSingleLine(true);
+        pill.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        pill.setPaddingRelative(pad, pill.getPaddingTop(), pad, pill.getPaddingBottom());
+        int open = round + pill.getCompoundDrawablePadding() + Math.round(8 * density)
+                + (int) Math.ceil(android.text.Layout.getDesiredWidth(name, pill.getPaint()));
+        pill.setText(null);
+        pill.getLayoutParams().width = round;
+        ValueAnimator[] running = new ValueAnimator[1];
+        pill.setOnFocusChangeListener((v, focused) -> {
+            if (focused) listener.onLibraryFocused();
+            if (running[0] != null) running[0].cancel();
+            if (focused) pill.setText(name);
+            int target = focused ? open : round;
+            ValueAnimator anim = ValueAnimator.ofInt(pill.getLayoutParams().width, target);
+            anim.setDuration(animations ? 180 : 0);
+            anim.addUpdateListener(a -> {
+                pill.getLayoutParams().width = (int) a.getAnimatedValue();
+                pill.requestLayout();
+                if (!pill.isFocused() && a.getAnimatedFraction() >= 1f) pill.setText(null);
+            });
+            running[0] = anim;
+            anim.start();
+        });
+    }
+
     /** D-pad on the buttons after the last row: Left and Right step between them and stop at the ends, Up goes to the apps. */
     private boolean footerKey(ViewGroup row, View from, int key) {
         if (key == KeyEvent.KEYCODE_DPAD_UP) listener.onLibraryUp();
@@ -490,7 +523,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             View row = LayoutInflater.from(ctx).inflate(R.layout.row_app_library, parent, false);
             View button = row.findViewById(R.id.btnLibrary);
             button.setOnClickListener(v -> listener.onLibraryRequested());
-            button.setOnFocusChangeListener((v, focused) -> { if (focused) listener.onLibraryFocused(); });
+            footerPill((TextView) button);
             button.setOnKeyListener((v, key, event) -> {
                 if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
                 return footerKey((ViewGroup) row, v, key);
@@ -499,7 +532,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 View other = row.findViewById(id);
                 if (other == null) continue;   // layout-zh has App library alone
                 other.setOnClickListener(v -> listener.onFooterButton(id));
-                other.setOnFocusChangeListener((v, focused) -> { if (focused) listener.onLibraryFocused(); });
+                footerPill((TextView) other);
                 other.setOnKeyListener((v, key, event) ->
                         event.getAction() == KeyEvent.ACTION_DOWN && footerKey((ViewGroup) row, v, key));
             }

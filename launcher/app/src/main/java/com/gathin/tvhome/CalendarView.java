@@ -22,19 +22,23 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * The calendar in the Settings menu: a whole year of twelve months, and one month large with the day's holiday
- * under it. In the year the arrows pick a month and OK opens it; in a month they walk the days, on into the next
+ * The calendar in the Settings menu: a whole year of twelve months, and one day large beside its month, with its
+ * holiday or the next one. In the year the arrows pick a month and OK opens it; in a month they walk the days, on into the next
  * month. Back returns to the year and then to Home. A card of frosted glass in the middle
  * of the screen, over a blurred copy of Home.
  */
 final class CalendarView extends View {
-    private static final int GREEN = 0xFF34C759, WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF, SUNDAY = 0xFFFF9A90;
-    /** The ring of a holiday. */
-    private static final int HOLIDAY = 0xFFFF9F2E;
+    private static final int GREEN = 0xFF34C759, WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
+    private static final int HOLIDAY = 0xFFFFA63D, HOLIDAY_WORDS = 0xFFFFC57D;
+    /** Where the large day's panel ends and its month begins. */
+    private static final float PANEL = 358;
     /** The page's size on the screen: its card, 924 by 516 of 960 by 540, then covers 60 percent of it. */
     private static final float SCALE = 0.808f;
     private static final int BLUR_WIDTH = 320, BLUR_HEIGHT = 180;
@@ -43,8 +47,8 @@ final class CalendarView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
-    private final Shader sheen = new LinearGradient(0, 14, 0, 526, 0x29FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP);
-    private final Typeface light, regular, medium;
+    private final Shader sheen = new LinearGradient(0, 14, 0, 526, 0x1FFFFFFF, 0x08FFFFFF, Shader.TileMode.CLAMP);
+    private final Typeface thin, light, regular, medium;
     private final Locale locale = Locale.getDefault();
     private final LocalDate today = LocalDate.now();
     private final Bitmap around;
@@ -56,6 +60,7 @@ final class CalendarView extends View {
         super(context);
         this.behind = behind == null ? null : lay(blur(behind, THROUGH));
         around = behind == null ? null : blur(behind, AROUND);
+        thin = context.getResources().getFont(R.font.outfit_extralight);
         light = context.getResources().getFont(R.font.outfit_light);
         regular = context.getResources().getFont(R.font.outfit_regular);
         medium = context.getResources().getFont(R.font.outfit_medium);
@@ -195,7 +200,7 @@ final class CalendarView extends View {
         paint.setShader(behind);
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setShader(null);
-        paint.setColor(0xC4080A12);   // keeps the numbers readable over a bright photo
+        paint.setColor(0xF0101424);   // keeps the numbers readable over a bright photo
         canvas.drawRoundRect(box, 30, 30, paint);
         paint.setColor(WHITE);
         paint.setShader(sheen);
@@ -213,87 +218,144 @@ final class CalendarView extends View {
     }
 
     private void drawYear(Canvas canvas) {
-        text(canvas, String.valueOf(at.getYear()), 480, 46, 28, light, WHITE);
+        words(canvas, String.valueOf(at.getYear()), 50, 64, 46, light, WHITE);
+        legend(canvas, 58, 912);
         for (int i = 0; i < 12; i++) {
             YearMonth m = YearMonth.of(at.getYear(), i + 1);
-            float left = 40 + (i % 4) * 220, top = 58 + (i / 4) * 145;
+            float left = 40 + (i % 4) * 220, top = 80 + (i / 4) * 141;
             if (m.equals(YearMonth.from(at))) {
-                box.set(left + 3, top, left + 217, top + 143);
-                paint.setColor(0x33FFFFFF);
-                canvas.drawRoundRect(box, 14, 14, paint);
-                ring(0xCCFFFFFF, 1.5f);
-                canvas.drawRoundRect(box, 14, 14, paint);
+                box.set(left, top, left + 216, top + 138);
+                paint.setColor(0x24FFFFFF);
+                canvas.drawRoundRect(box, 16, 16, paint);
+                ring(0xB3FFFFFF, 1.5f);
+                canvas.drawRoundRect(box, 16, 16, paint);
                 paint.setStyle(Paint.Style.FILL);
             }
-            text(canvas, name(m), left + 110, top + 18, 14.5f, medium, WHITE);
-            days(canvas, m, left + 12, top + 33, 28, 16.5f, 11.5f);
+            words(canvas, name(m), left + 17, top + 22, 16, medium, m.equals(YearMonth.from(today)) ? 0xFF4BE07A : WHITE);
+            for (int number = 1, place = lead(m); number <= m.lengthOfMonth(); number++, place++) {
+                LocalDate day = m.atDay(number);
+                float cx = left + 10 + (place % 7 + 0.5f) * 28, line = top + 42 + place / 7 * 17.4f;
+                boolean now = day.equals(today), holiday = Holidays.on(day) != null;
+                if (now) {
+                    paint.setColor(GREEN);
+                    canvas.drawCircle(cx, line - 4.4f, 10, paint);
+                }
+                text(canvas, String.valueOf(number), cx, line, 12.5f, now || holiday ? medium : regular,
+                        now ? 0xFF04210C : holiday ? HOLIDAY : 0xD9FFFFFF);
+            }
         }
-        legend(canvas, 512, R.string.calendar_year_hint);
+        hint(canvas, R.string.calendar_year_hint);
     }
 
     private void drawMonth(Canvas canvas) {
         YearMonth m = YearMonth.from(at);
-        text(canvas, name(m) + " " + at.getYear(), 480, 56, 32, light, WHITE);
-        days(canvas, m, 480 - 3.5f * 96, 88, 96, 54, 22);
-        String holiday = Holidays.on(at);
-        String day = at.getDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, locale) + ", " + at.getDayOfMonth() + " " + name(m);
-        text(canvas, holiday == null ? day : day + "  ·  " + holiday.replace("*", ""), 480, 464, 20, medium, holiday == null ? WHITE : HOLIDAY);
-        if (holiday != null && holiday.contains("*")) {
-            text(canvas, getResources().getString(R.string.calendar_moon), 480, 485, 12, regular, DIM);
-        }
-        legend(canvas, 511, R.string.calendar_month_hint);
-    }
-
-    /** What the colours mean, and the keys. */
-    private void legend(Canvas canvas, float line, int hint) {
-        int[] colors = {GREEN, HOLIDAY};
-        int[] words = {R.string.calendar_today, R.string.calendar_holiday};
-        float x = 52;
-        paint.setTextAlign(Paint.Align.LEFT);
-        paint.setTypeface(regular);
-        paint.setTextSize(13);
-        for (int i = 0; i < colors.length; i++) {
-            if (i > 0) ring(colors[i], 1.6f);
-            else paint.setColor(colors[i]);
-            canvas.drawCircle(x, line - 4, 5, paint);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(DIM);
-            String word = getResources().getString(words[i]);
-            canvas.drawText(word, x + 10, line, paint);
-            x += paint.measureText(word) + 34;
-        }
-        paint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText(getResources().getString(hint), 912, line, paint);
-    }
-
-    /** The weekday letters on the line {@code y}, then the days, in cells of {@code w} by {@code h}. */
-    private void days(Canvas canvas, YearMonth m, float x, float y, float w, float h, float size) {
+        drawDay(canvas, m);
+        words(canvas, name(m), 404, 66, 25, medium, WHITE);
+        legend(canvas, 64, 908);
+        float left = 394, w = 74, h = 62, size = 22;
         for (int i = 0; i < 7; i++) {
             text(canvas, DayOfWeek.of(i == 0 ? 7 : i).getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-                    x + (i + 0.5f) * w, y, size * 0.8f, medium, i == 0 ? SUNDAY : DIM);
+                    left + (i + 0.5f) * w, 108, 16, medium, DIM);
         }
-        float radius = Math.min(h * 0.46f, size * 0.95f);
         for (int number = 1, place = lead(m); number <= m.lengthOfMonth(); number++, place++) {
             LocalDate day = m.atDay(number);
-            float cx = x + (place % 7 + 0.5f) * w, line = y + (place / 7 + 1) * h, cy = line - size * 0.35f;
-            boolean now = day.equals(today), explored = month && day.equals(at);
-            if (now || explored) {
-                paint.setColor(now ? GREEN : 0x80A9AFBD);
-                canvas.drawCircle(cx, cy, radius, paint);
+            float cx = left + (place % 7 + 0.5f) * w, line = 156 + place / 7 * h, cy = line - size * 0.35f;
+            boolean now = day.equals(today), holiday = Holidays.on(day) != null;
+            if (now || holiday) {
+                paint.setColor(now ? GREEN : 0x38000000 | HOLIDAY & 0xFFFFFF);
+                canvas.drawCircle(cx, cy, 25, paint);
             }
-            boolean holiday = Holidays.on(day) != null;
-            if (holiday) {
-                ring(HOLIDAY, Math.max(1.1f, size * 0.09f));
-                canvas.drawCircle(cx, cy, radius, paint);
+            if (day.equals(at)) {
+                ring(WHITE, 2);
+                canvas.drawCircle(cx, cy, now ? 29 : 26, paint);
+                paint.setStyle(Paint.Style.FILL);
             }
-            if (explored) {   // outside the holiday's own ring, so that one stays in sight
-                ring(0xFFD5D9E2, 2);
-                canvas.drawCircle(cx, cy, radius + (holiday || now ? 3.5f : 0), paint);
-            }
-            paint.setStyle(Paint.Style.FILL);
             text(canvas, String.valueOf(number), cx, line, size, now ? medium : regular,
-                    now ? 0xFF04210C : place % 7 == 0 ? SUNDAY : WHITE);
+                    now ? 0xFF04210C : holiday ? HOLIDAY_WORDS : WHITE);
         }
+        hint(canvas, R.string.calendar_month_hint);
+    }
+
+    /** The picked day, large, on the card's left side: green for today, orange for a holiday, blue for the others. */
+    private void drawDay(Canvas canvas, YearMonth m) {
+        String holiday = Holidays.on(at);
+        boolean now = at.equals(today);
+        canvas.save();
+        canvas.clipRect(18, 12, PANEL, 528);
+        box.set(18, 12, 942, 528);
+        paint.setColor(WHITE);
+        paint.setShader(new LinearGradient(18, 12, 150, 528, now ? 0xFF1F9D4D : holiday != null ? 0xFFC9731A : 0xFF2C6CB0,
+                now ? 0xFF0B4A33 : holiday != null ? 0xFF5E2B0C : 0xFF142B57, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(box, 30, 30, paint);
+        paint.setShader(null);
+        canvas.restore();
+        words(canvas, at.getDayOfWeek().getDisplayName(TextStyle.FULL_STANDALONE, locale), 54, 70, 26, medium, WHITE);
+        paint.setLetterSpacing(-0.04f);
+        words(canvas, String.valueOf(at.getDayOfMonth()), 46, 268, 196, thin, WHITE);
+        paint.setLetterSpacing(0);
+        words(canvas, name(m) + " " + at.getYear(), 54, 316, 27, light, WHITE);
+
+        LocalDate next = holiday != null ? at : Holidays.next(at);
+        if (next == null) return;
+        String title = Holidays.on(next);
+        long days = ChronoUnit.DAYS.between(at, next);
+        String under = title.contains("*") ? getResources().getString(R.string.calendar_moon)
+                : days > 0 ? (days == 1 ? "in 1 day" : "in " + days + " days") : now ? "Today" : "";
+        List<String> lines = wrap(title.replace("*", ""), 272, 22);
+        float line = (under.isEmpty() ? 492 : 468) - (lines.size() - 1) * 27;
+        words(canvas, holiday != null ? "Holiday" : "Next holiday", 54, line - 28, 15, regular, 0xC8FFFFFF);
+        for (int i = 0; i < lines.size(); i++) words(canvas, lines.get(i), 54, line + i * 27, 22, medium, WHITE);
+        if (!under.isEmpty()) words(canvas, under, 54, 494, title.contains("*") ? 12 : 16, regular, 0xD9FFFFFF);
+    }
+
+    /** The words in lines no wider than this. */
+    private List<String> wrap(String words, float width, float size) {
+        paint.setTypeface(medium);
+        paint.setTextSize(size);
+        List<String> lines = new ArrayList<>();
+        String line = "";
+        for (String word : words.split(" ")) {
+            String longer = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && paint.measureText(longer) > width) {
+                lines.add(line);
+                line = word;
+            } else {
+                line = longer;
+            }
+        }
+        lines.add(line);
+        return lines;
+    }
+
+    /** What the colours mean, ending at {@code right}. */
+    private void legend(Canvas canvas, float line, float right) {
+        int[] colors = {HOLIDAY, GREEN};
+        int[] names = {R.string.calendar_holiday, R.string.calendar_today};
+        for (int i = 1; i >= 0; i--) {
+            String word = getResources().getString(names[i]);
+            paint.setTypeface(regular);
+            paint.setTextSize(14);
+            float x = right - paint.measureText(word);
+            words(canvas, word, x, line, 14, regular, DIM);
+            paint.setColor(colors[i]);
+            canvas.drawCircle(x - 11, line - 5, 4.5f, paint);
+            right = x - 34;
+        }
+    }
+
+    private void hint(Canvas canvas, int hint) {
+        paint.setTypeface(regular);
+        paint.setTextSize(12.5f);
+        String words = getResources().getString(hint);
+        words(canvas, words, 908 - paint.measureText(words), 513, 12.5f, regular, 0x99FFFFFF);
+    }
+
+    private void words(Canvas canvas, String words, float x, float line, float size, Typeface font, int color) {
+        paint.setTextAlign(Paint.Align.LEFT);
+        paint.setTypeface(font);
+        paint.setTextSize(size);
+        paint.setColor(color);
+        canvas.drawText(words, x, line, paint);
     }
 
     private void text(Canvas canvas, String words, float x, float line, float size, Typeface font, int color) {

@@ -242,7 +242,7 @@ public final class LauncherSettingsActivity extends Activity {
         boolean now = !choices.getBoolean(DayNight.ON, false) && java.util.Objects.equals(choice, choices.getString(Config.WALLPAPER_CHOICE_KEY, null));
         menu.row(label, () -> now ? "\u2713" : "", () -> {
             menu.dismiss();
-            SharedPreferences.Editor edit = choices.edit().putBoolean(DayNight.ON, false);   // one picture for all day
+            SharedPreferences.Editor edit = DayNight.clear(choices.edit()).putBoolean(DayNight.ON, false);   // one picture for all day
             if (choice == null) edit.remove(Config.WALLPAPER_CHOICE_KEY);
             else edit.putString(Config.WALLPAPER_CHOICE_KEY, choice);
             edit.apply();
@@ -331,7 +331,7 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void followTheme() {
-        choices.edit().remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
+        DayNight.clear(choices.edit()).remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                 .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY).remove(DayNight.ON)
                 .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
         read(Config.load(this));

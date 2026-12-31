@@ -1070,6 +1070,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
+        addDayNight();
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
@@ -3339,6 +3340,50 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    /** Sun or moon, right after the inputs: OK turns to the other picture, holding it opens the times. */
+    private TextView btnDayNight;
+
+    private void addDayNight() {
+        File dir = Config.dir(this);
+        List<File> pictures = dir == null ? new ArrayList<>() : WallpaperRotation.images(new File(dir, "wallpapers"));
+        if (pictures.size() < 2) return;
+        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        ViewGroup bar = findViewById(R.id.topButtons);
+        btnDayNight = (TextView) getLayoutInflater().inflate(R.layout.top_app_button, bar, false);
+        btnDayNight.setId(View.generateViewId());
+        btnDayNight.setCompoundDrawableTintList(btnWifi.getCompoundDrawableTintList());
+        btnDayNight.setOnClickListener(v -> {
+            DayNight.fill(choices, pictures);
+            DayNight.flip(choices);
+            dayNight();
+            if (!animations) return;
+            v.setRotation(-120);
+            v.animate().rotation(0).setDuration(420).start();
+        });
+        btnDayNight.setOnLongClickListener(v -> {
+            DayNight.fill(choices, pictures);
+            new RemoteMenu(this, "Day and Night")
+                    .row("Change by itself", () -> DayNight.on(choices) ? "On" : "Off", null,
+                            step -> DayNight.clear(choices.edit()).putBoolean(DayNight.ON, !DayNight.on(choices)).apply())
+                    .row("Day starts", () -> DayNight.time(DayNight.from(choices, true)), null, step -> DayNight.move(choices, true, step))
+                    .row("Night starts", () -> DayNight.time(DayNight.from(choices, false)), null, step -> DayNight.move(choices, false, step))
+                    .row("Choose Pictures", () -> root.postDelayed(this::showWallpapers, 80))
+                    .onClose(this::dayNight).open();
+            return true;
+        });
+        boolean rtl = getResources().getBoolean(R.bool.rtl_menu_bar);
+        bar.addView(btnDayNight, bar.indexOfChild(btnInputs) + (rtl ? 0 : 1));
+        topAppButtons.add(btnDayNight);
+        showDayNight();
+    }
+
+    private void showDayNight() {
+        if (btnDayNight == null) return;
+        boolean night = DayNight.isNight(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE));
+        btnDayNight.setCompoundDrawablesRelativeWithIntrinsicBounds(night ? R.drawable.ic_night : R.drawable.ic_day, 0, 0, 0);
+        btnDayNight.setContentDescription(night ? "Night picture" : "Day picture");
+    }
+
     @Override public void onFooterButton(int id) {
         if (id == R.id.btnFooterSettings) {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
@@ -3371,7 +3416,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, picture.getName()).apply();
                         wallpaperPlayer.settle(picture);
                     } else {
-                        choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).putBoolean(DayNight.ON, false).commit();
+                        DayNight.clear(choices.edit()).remove(Config.WALLPAPER_CHOICE_KEY).putBoolean(DayNight.ON, false).commit();
                     }
                 }
 
@@ -3391,6 +3436,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** Day and night pictures: checked every minute with the clock, and changed when it is time. */
     private void dayNight() {
+        showDayNight();
         if (wallpaperPlayer == null || wallpaperPlayer.trying()) return;
         SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         String wanted = DayNight.wanted(choices);

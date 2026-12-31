@@ -8,6 +8,8 @@ import java.util.Locale;
 /** One wallpaper for the day and one for the night, changing at two times of the owner's choice. */
 final class DayNight {
     static final String ON = "day_night", DAY = "day_wallpaper", NIGHT = "night_wallpaper", DAY_FROM = "day_from", NIGHT_FROM = "night_from";
+    /** Turned by hand with the sun and moon button: "day" or "night", and until when (0 for until the next press). */
+    private static final String HAND = "day_night_hand", HAND_UNTIL = "day_night_until";
     static final int STEP = 15;
 
     private DayNight() {
@@ -34,9 +36,59 @@ final class DayNight {
 
     /** The file name of the picture for this moment, or null while this is off. */
     static String wanted(SharedPreferences choices) {
+        String hand = byHand(choices);
+        if (hand != null) return choices.getString("night".equals(hand) ? NIGHT : DAY, null);
         if (!on(choices) || !WallpaperRotation.clockSet(System.currentTimeMillis())) return null;
+        return choices.getString(isDay(minute(), from(choices, true), from(choices, false)) ? DAY : NIGHT, null);
+    }
+
+    private static int minute() {
         LocalTime now = LocalTime.now();
-        return choices.getString(isDay(now.getHour() * 60 + now.getMinute(), from(choices, true), from(choices, false)) ? DAY : NIGHT, null);
+        return now.getHour() * 60 + now.getMinute();
+    }
+
+    private static String byHand(SharedPreferences choices) {
+        long until = choices.getLong(HAND_UNTIL, 0);
+        return until != 0 && System.currentTimeMillis() >= until ? null : choices.getString(HAND, null);
+    }
+
+    /** What the button shows: as turned by hand, else by the clock. */
+    static boolean isNight(SharedPreferences choices) {
+        String hand = byHand(choices);
+        return hand != null ? "night".equals(hand) : !isDay(minute(), from(choices, true), from(choices, false));
+    }
+
+    /** The other one now. When they also change by themselves, only until the next change. */
+    static void flip(SharedPreferences choices) {
+        int now = minute();
+        long until = on(choices) ? System.currentTimeMillis() + 60_000L * Math.min(left(now, from(choices, true)), left(now, from(choices, false))) : 0;
+        choices.edit().putString(HAND, isNight(choices) ? "day" : "night").putLong(HAND_UNTIL, until).apply();
+    }
+
+    /** Minutes until this time of day comes again, never 0. */
+    static int left(int now, int then) {
+        int left = Math.floorMod(then - now, 1440);
+        return left == 0 ? 1440 : left;
+    }
+
+    /** Another choice was made: what was turned by hand counts no more. */
+    static SharedPreferences.Editor clear(SharedPreferences.Editor edit) {
+        return edit.remove(HAND).remove(HAND_UNTIL);
+    }
+
+    /** The first time: the picture in use, and one of the other kind. */
+    static void fill(SharedPreferences choices, java.util.List<java.io.File> pictures) {
+        if (choices.contains(DAY) && choices.contains(NIGHT)) return;
+        String now = choices.getString(Config.WALLPAPER_CHOICE_KEY, null), night = null;
+        boolean dark = now != null && dark(now);
+        for (java.io.File picture : pictures) if (night == null && dark(picture.getName())) night = picture.getName();
+        String day = now != null && !dark && !now.equals("none") ? now : pictures.get(0).getName();
+        choices.edit().putString(DAY, day)
+                .putString(NIGHT, dark ? now : night != null ? night : pictures.get(pictures.size() - 1).getName()).apply();
+    }
+
+    static boolean dark(String file) {
+        return file.matches("(?i).*(night|aurora|moon|star|milky).*");
     }
 
     static String time(int minutes) {

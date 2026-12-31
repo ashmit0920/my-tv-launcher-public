@@ -136,28 +136,13 @@ final class WallpaperPicker extends Dialog {
     }
 
     private void setDayNight(boolean on) {
-        fill();
-        choices.edit().putBoolean(DayNight.ON, on).apply();
+        DayNight.fill(choices, pictures);
+        DayNight.clear(choices.edit()).putBoolean(DayNight.ON, on).apply();
         for (Runnable mark : marks) mark.run();
     }
 
-    /** The first time: the picture in use, and one of the other kind. */
-    private void fill() {
-        if (choices.contains(DayNight.DAY) && choices.contains(DayNight.NIGHT)) return;
-        String now = choices.getString(Config.WALLPAPER_CHOICE_KEY, null), night = null;
-        boolean dark = now != null && isNight(now);
-        for (File picture : pictures) if (night == null && isNight(picture.getName())) night = picture.getName();
-        String day = now != null && !dark && !now.equals("none") ? now : pictures.get(0).getName();
-        choices.edit().putString(DayNight.DAY, day)
-                .putString(DayNight.NIGHT, dark ? now : night != null ? night : pictures.get(pictures.size() - 1).getName()).apply();
-    }
-
-    private static boolean isNight(String file) {
-        return file.matches("(?i).*(night|aurora|moon|star|milky).*");
-    }
-
     private void turn(String which, int step) {
-        fill();
+        DayNight.fill(choices, pictures);
         int at = 0;
         for (int i = 0; i < pictures.size(); i++) if (pictures.get(i).getName().equals(choices.getString(which, null))) at = i;
         File next = pictures.get(Math.floorMod(at + step, pictures.size()));
@@ -190,6 +175,7 @@ final class WallpaperPicker extends Dialog {
     }
 
     private void pick(File picture) {
+        DayNight.clear(choices.edit()).apply();
         chosen = true;
         listener.onChosen(picture);
         dismiss();

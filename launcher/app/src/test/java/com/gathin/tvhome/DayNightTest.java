@@ -26,4 +26,12 @@ public class DayNightTest {
         assertEquals("12:00 AM", DayNight.time(0));
         assertEquals("12:15 PM", DayNight.time(735));
     }
+
+    @Test public void turnedByHandLastsUntilTheNextChange() {
+        org.junit.Assert.assertEquals(60, DayNight.left(1050, 1110));
+        org.junit.Assert.assertEquals(420, DayNight.left(1410, 390));
+        org.junit.Assert.assertEquals(1440, DayNight.left(390, 390));
+        org.junit.Assert.assertTrue(DayNight.dark("09-midnight-gradient.jpg"));
+        org.junit.Assert.assertFalse(DayNight.dark("04-emerald-lake.jpg"));
+    }
 }

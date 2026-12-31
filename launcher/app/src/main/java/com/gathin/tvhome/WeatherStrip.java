@@ -341,6 +341,7 @@ final class WeatherStrip extends View {
         RectF box = new RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f);
         paint.setStyle(Paint.Style.FILL);
         if (GlassTint.solid) {
+            paint.setColor(WHITE);   // its transparency counts for a gradient too
             paint.setShader(new LinearGradient(0, 0, 0, height, deep(color, 0.62f, 0.27f), deep(color, 0.48f, 0.42f), Shader.TileMode.CLAMP));
             canvas.drawRoundRect(box, round, round, paint);
             paint.setShader(null);
@@ -348,11 +349,12 @@ final class WeatherStrip extends View {
             paint.setColor(GlassTint.between(0x59, 0xB8) << 24 | 0x080A12);
             canvas.drawRoundRect(box, round, round, paint);
         }
-        paint.setColor(WHITE);
+        paint.setColor(GlassTint.solid && !lit ? 0x40FFFFFF : WHITE);
         paint.setShader(new LinearGradient(0, 0, stained ? width * 0.6f : 0, height,
                 (lit ? 0xB3000000 : stained ? 0x5C000000 : 0x24000000) | rgb, (lit ? 0x4D000000 : stained ? 0x1A000000 : 0x0D000000) | rgb, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(box, round, round, paint);
         if (lit) {
+            paint.setColor(WHITE);
             paint.setShader(new RadialGradient(width * 0.12f, 0, Math.min(width, 280) * 0.75f,
                     0x66000000 | color & 0xFFFFFF, color & 0xFFFFFF, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(box, round, round, paint);

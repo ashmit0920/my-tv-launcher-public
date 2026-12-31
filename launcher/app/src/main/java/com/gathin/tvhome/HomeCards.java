@@ -387,7 +387,7 @@ final class HomeCards extends ViewGroup {
 
     // ---- the roulette ----------------------------------------------------------------------------
 
-    /** OK spins through the films and series of the TV's streaming apps and stops at one; OK again opens it, and holding OK spins again. */
+    /** OK plays the title on the card, a spin's or the evening's. Holding OK spins through the streaming apps' films and series; with no title on the card OK does too. */
     private final class Roulette extends FrameLayout {
         private static final int TURNS = 22;
         private final Random random = new Random();
@@ -434,15 +434,13 @@ final class HomeCards extends ViewGroup {
             }, "picks").start();
             setOnClickListener(v -> {
                 if (turn >= 0) return;
-                Intent play = evening == null ? null : ContinueRow.intent(getContext(), evening);
+                WatchNextItem on = picked != null ? picked : evening;
+                Intent play = on == null ? null : ContinueRow.intent(getContext(), on);
                 if (play != null) listener.onOpen(play);
                 else start();
             });
             setOnLongClickListener(v -> {
-                if (turn >= 0) return true;
-                Intent open = picked == null ? null : ContinueRow.intent(getContext(), picked);
-                if (open != null) listener.onOpen(open);
-                else start();
+                if (turn < 0) start();
                 return true;
             });
         }
@@ -531,7 +529,7 @@ final class HomeCards extends ViewGroup {
             if (picked != null) {
                 text(canvas, paint, picked.title, 16, 101, 15, medium, WHITE, room);
                 text(canvas, paint, picked.applicationLabel + " \u00B7 " + picked.mood, 16, 118, 12, medium, 0xFFFFB3D8, room);
-                text(canvas, paint, "OK spins again \u00B7 Hold OK to play", 16, 135, 12, regular, dim(), room);
+                text(canvas, paint, "OK plays \u00B7 Hold OK to spin again", 16, 135, 12, regular, dim(), room);
                 return;
             }
             if (evening != null) {

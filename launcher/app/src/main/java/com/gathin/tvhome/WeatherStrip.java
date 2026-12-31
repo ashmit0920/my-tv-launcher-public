@@ -306,12 +306,16 @@ final class WeatherStrip extends View {
         text(canvas, Weather.words(weather.code[hour], weather.day[hour]) + ", feels like " + weather.feels(now) + "°", 22, 114, 15, medium, WHITE);
         int[] range = weather.range(now, zone);
         String alert = weather.alert(now, index, zone);
-        if (alert == null) text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 22, 133, 13, regular, 0xBFFFFFFF);
-        else {
-            paint.setColor(0xFFFFD84D);
+        long clock = System.currentTimeMillis();
+        float warning = alert == null ? 0 : Weather.warning(clock);
+        if (warning < 1) text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 22, 133, 13, regular, Math.round(0xBF * (1 - warning)) << 24 | 0xFFFFFF);
+        if (warning > 0) {
+            int seen = Math.round(255 * warning) << 24;
+            paint.setColor(seen | 0xFFD84D);
             canvas.drawCircle(26, 128.5f, 4, paint);
-            text(canvas, alert, 37, 133, 13, medium, 0xFFFFE07A);
+            text(canvas, alert, 37, 133, 13, medium, seen | 0xFFE07A);
         }
+        if (alert != null) postInvalidateDelayed(Math.max(16, Weather.steady(clock)));
         if (index < 0) return;
         String words = "AQI " + index + " · " + Air.words(index);
         paint.setTypeface(medium);

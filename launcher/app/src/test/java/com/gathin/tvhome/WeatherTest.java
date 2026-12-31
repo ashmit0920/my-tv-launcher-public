@@ -117,4 +117,14 @@ public class WeatherTest {
         code[8] = 61;
         org.junit.Assert.assertNull(dry.alert(0, 0, utc));   // still far off
     }
+
+    @org.junit.Test public void warningComesAndGoes() {
+        org.junit.Assert.assertEquals(0, Weather.warning(0), 0);
+        org.junit.Assert.assertEquals(0.5f, Weather.warning(250), 0.01f);
+        org.junit.Assert.assertEquals(1, Weather.warning(3_000), 0);
+        org.junit.Assert.assertEquals(0, Weather.warning(12_000), 0);
+        org.junit.Assert.assertEquals(8_000, Weather.steady(12_000));
+        org.junit.Assert.assertEquals(3_500, Weather.steady(3_000));
+        org.junit.Assert.assertEquals(0, Weather.steady(6_800));
+    }
 }

@@ -72,6 +72,21 @@ final class Weather {
     }
 
     static final int BAD_AIR = 300;
+    /** A warning comes for seven seconds in every twenty, and fades in and out. */
+    static final int ROUND = 20_000, STAYS = 7_000, FADE = 500;
+
+    /** How much of the warning shows, 0 to 1. */
+    static float warning(long time) {
+        long at = Math.floorMod(time, (long) ROUND);
+        if (at >= STAYS) return 0;
+        return Math.min(1, Math.min(at, STAYS - at) / (float) FADE);
+    }
+
+    /** Milliseconds until it looks different; 0 while it fades. */
+    static long steady(long time) {
+        long at = Math.floorMod(time, (long) ROUND);
+        return at >= STAYS ? ROUND - at : at >= FADE && at < STAYS - FADE ? STAYS - FADE - at : 0;
+    }
 
     /** Only what is worth a warning: rain within six hours, air to keep out, fog within twelve; else null. */
     String alert(long time, int air, ZoneId zone) {

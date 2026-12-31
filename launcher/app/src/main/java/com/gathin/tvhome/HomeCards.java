@@ -127,6 +127,8 @@ final class HomeCards extends ViewGroup {
         final String title, name;
         final int color;
         final boolean birthday;
+        /** One of the owner's events, which can be ticked off. */
+        boolean own;
         /** What the card wears for a holiday today or tomorrow, else null. */
         HolidayArt art;
 
@@ -139,14 +141,16 @@ final class HomeCards extends ViewGroup {
         }
 
         static Next from(LocalDate today) {
-            LocalDate birthday = Birthdays.soon(today), holiday = Holidays.next(today), event = Events.next(today, false);
-            if (event != null && (event.isAfter(today.plusDays(5)) || holiday != null && !event.isBefore(holiday))) event = null;
+            LocalDate birthday = Birthdays.soon(today), holiday = Holidays.next(today), event = Events.soon(today);
+            if (event != null && holiday != null && !event.isBefore(holiday)) event = null;
             boolean near = holiday != null && !holiday.isAfter(today.plusDays(1));
             if (birthday != null && (event == null || !event.isBefore(birthday)) && !(near && holiday.isBefore(birthday)))
                 return new Next(birthday, birthday.equals(today) ? "Happy Birthday!" : "Next Birthday", Birthdays.on(birthday), VIOLET, true);
             if (event != null) {
-                Events.Event first = Events.on(event, false).get(0);
-                return new Next(event, event.equals(today) ? first.tag : "Next " + first.tag, Events.names(Events.on(event, false)), Events.color(first.tag), false);
+                Events.Event first = Events.open(event).get(0);
+                Next next = new Next(event, event.equals(today) ? first.tag : "Next " + first.tag, Events.names(Events.open(event)), Events.color(first.tag), false);
+                next.own = true;
+                return next;
             }
             HolidayArt art = near ? HolidayArt.of(Holidays.on(holiday)) : null;
             Next next = new Next(holiday, near && holiday.equals(today) ? art != null && art.words != null ? art.words : "Today" : "Next Holiday", holiday == null ? "" : Holidays.on(holiday), art == null ? ORANGE : art.color, false);
@@ -247,6 +251,15 @@ final class HomeCards extends ViewGroup {
             super(context);
             CalendarView.load(context);
             setOnClickListener(v -> listener.onCalendar());
+            setOnLongClickListener(v -> {
+                Next now = Next.from(LocalDate.now());
+                if (!now.own) return false;
+                CalendarMenu.card(context, now.day, () -> {
+                    invalidate();
+                    if (isFocused()) listener.onCardFocused(this, ROUND * density, colorOf(this));   // in the next one's colour
+                });
+                return true;
+            });
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -276,7 +289,8 @@ final class HomeCards extends ViewGroup {
             // On its days a holiday's name is larger, thin and in the card's light colour.
             if (event.art != null) text(canvas, paint, name, 21, 115, 20, light, GlassView.lift(color, 0.45f), room);
             else text(canvas, paint, name, 22, 114, 15, medium, WHITE, room);
-            text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
+            if (event.own && isFocused()) text(canvas, paint, "Hold OK when done, or to change it", 22, 133, 13, regular, dim(), room);
+            else text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
                     + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, dim(), room);
             setContentDescription(title + ": " + name + ", " + next);
         }

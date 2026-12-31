@@ -32,27 +32,47 @@ final class CalendarMenu {
         })));
         for (String name : Birthdays.names(dir, day)) {
             MonthDay on = MonthDay.from(day);
-            menu.row("Edit " + name + "'s Birthday", () -> edit(context, name + "'s Birthday", name, on, 0,
+            menu.row("Edit " + name + "'s Birthday", () -> edit(new RemoteMenu(context, name + "'s Birthday"), context, name + "'s Birthday", name, on, 0,
                     fresh -> said(context, Birthdays.change(dir, day, name, on, fresh), "Changed", changed),
                     (date, year) -> said(context, Birthdays.change(dir, day, name, date, name), "Changed", changed),
                     () -> said(context, Birthdays.remove(dir, day, name), "Removed", changed)));
         }
         for (boolean holiday : new boolean[] {true, false}) {
             for (Events.Event event : Events.on(day, holiday)) {
-                menu.row("Edit " + event.name, () -> edit(context, event.name, event.name, event.day, event.year,
-                        fresh -> said(context, Events.change(dir, event, new Events.Event(event.day, event.year, event.tag, fresh)), "Changed", changed),
-                        (date, year) -> said(context, Events.change(dir, event, new Events.Event(date, year, event.tag, event.name)), "Changed", changed),
-                        () -> said(context, Events.remove(dir, event), "Removed", changed)));
+                menu.row("Edit " + event.name, () -> event(context, day, event, changed));
             }
         }
         menu.open();
     }
 
-    private static void edit(Context context, String title, String name, MonthDay on, int year, java.util.function.Consumer<String> named,
+    /** Holding OK on the home card: what is still open that day, done or on another date. */
+    static void card(Context context, LocalDate day, Runnable changed) {
+        List<Events.Event> open = Events.open(day);
+        if (open.size() == 1) {
+            event(context, day, open.get(0), changed);
+            return;
+        }
+        RemoteMenu menu = new RemoteMenu(context, "Which one?");
+        for (Events.Event event : open) menu.row(event.name, () -> event(context, day, event, changed));
+        menu.open();
+    }
+
+    private static void event(Context context, LocalDate day, Events.Event event, Runnable changed) {
+        File dir = Config.dir(context);
+        boolean done = Events.isDone(event, day);
+        RemoteMenu menu = new RemoteMenu(context, event.name);
+        if (!Events.HOLIDAY.equals(event.tag)) menu.row(done ? "Not Done Yet" : "\u2713  Mark as Done",
+                () -> said(context, Events.tick(dir, event, day, !done), done ? "Back on the list" : "Done \u2713", changed));
+        edit(menu, context, event.name, event.name, event.day, event.year,
+                fresh -> said(context, Events.change(dir, event, new Events.Event(event.day, event.year, event.tag, fresh)), "Changed", changed),
+                (date, year) -> said(context, Events.change(dir, event, new Events.Event(date, year, event.tag, event.name)), "Changed", changed),
+                () -> said(context, Events.remove(dir, event), "Removed", changed));
+    }
+
+    private static void edit(RemoteMenu menu, Context context, String title, String name, MonthDay on, int year, java.util.function.Consumer<String> named,
                              java.util.function.ObjIntConsumer<MonthDay> moved, Runnable removed) {
-        new RemoteMenu(context, title)
+        menu.row("Change Date", () -> date(context, title, on, year, moved))
                 .row("Change Name", () -> RemoteMenu.type(context, "The new name", name, named))
-                .row("Change Date", () -> date(context, title, on, year, moved))
                 .row("Remove", () -> RemoteMenu.sure(context, "Remove " + title + "?", removed)).open();
     }
 

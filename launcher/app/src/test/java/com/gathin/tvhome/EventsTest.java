@@ -88,6 +88,24 @@ public class EventsTest {
         assertEquals(28, CalendarMenu.days(2, 2027));
     }
 
+    @Test public void whatIsDoneLeavesTheHomeCard() {
+        LocalDate day = LocalDate.of(2027, 7, 9);
+        assertTrue(Events.add(dir, new Events.Event(MonthDay.from(day), 0, "Reminder", "Pay rent")));
+        assertTrue(Events.add(dir, new Events.Event(MonthDay.of(7, 11), 2027, "Reminder", "Call")));
+        Events.Event rent = Events.on(day, false).get(0);
+        assertEquals(day, Events.soon(day.minusDays(5)));
+        assertNull(Events.soon(day.minusDays(6)));
+        assertTrue(Events.tick(dir, rent, day, true));
+        Events.load(dir);
+        rent = Events.on(day, false).get(0);
+        assertTrue(Events.isDone(rent, day));
+        assertEquals("\u2713 Pay rent", Birthdays.event(day));
+        assertEquals(day.plusDays(2), Events.soon(day));
+        assertEquals("Pay rent", Birthdays.event(day.plusYears(1)));
+        assertTrue(Events.tick(dir, rent, day, false));
+        assertEquals(day, Events.soon(day));
+    }
+
     @Test public void brokenLinesAreLeftOut() {
         assertEquals(1, Events.parse("nonsense\n40-01 | A | B\n01-02 | | B\n01-02 | A | B | C\n").size());
         assertEquals("a b", RemoteMenu.clean(" a|\nb "));

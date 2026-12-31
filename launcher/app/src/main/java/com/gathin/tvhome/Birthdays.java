@@ -125,8 +125,7 @@ final class Birthdays {
 
     /** What the day is, birthday first, or null. */
     static String event(LocalDate day) {
-        String own = Events.names(Events.on(day, false));
-        return join(join(on(day), Holidays.on(day)), own.isEmpty() ? null : own);
+        return join(join(on(day), Holidays.on(day)), Events.ticked(day));
     }
 
     static String join(String one, String other) {

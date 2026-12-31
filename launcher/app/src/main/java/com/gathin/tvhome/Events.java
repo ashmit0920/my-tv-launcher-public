@@ -19,9 +19,10 @@ import java.util.Set;
  * tag Holiday and count as holidays everywhere. Never in the repository.
  */
 final class Events {
-    static final String FILE_NAME = "events.txt", HOLIDAY = "Holiday";
+    static final String FILE_NAME = "events.txt", DONE_NAME = "done.txt", HOLIDAY = "Holiday";
     private static final int[] COLORS = {0xFF6FC3FF, 0xFFC79BFF, 0xFFFFE066, 0xFF5CE0D0, 0xFFFF8A7A};
     private static volatile List<Event> all = new ArrayList<>();
+    private static volatile Set<String> done = new LinkedHashSet<>();
 
     static final class Event {
         final MonthDay day;
@@ -50,6 +51,47 @@ final class Events {
 
     static void load(File dir) {
         all = parse(read(dir, FILE_NAME));
+        Set<String> ticked = new LinkedHashSet<>();
+        for (String line : read(dir, DONE_NAME).split("\\R")) if (!line.trim().isEmpty()) ticked.add(line.trim());
+        done = ticked;
+    }
+
+    private static String mark(Event event, LocalDate day) {
+        return day + " | " + event.tag + " | " + event.name;
+    }
+
+    static boolean isDone(Event event, LocalDate day) {
+        return done.contains(mark(event, day));
+    }
+
+    /** Ticked off for this day only: one of every year is there again the next. */
+    static boolean tick(File dir, Event event, LocalDate day, boolean isDone) {
+        Set<String> marks = new LinkedHashSet<>(done);
+        if (isDone) marks.add(mark(event, day));
+        else marks.remove(mark(event, day));
+        if (!write(dir, DONE_NAME, String.join("\n", marks) + "\n")) return false;
+        done = marks;
+        return true;
+    }
+
+    /** The day's events still to come or to do, without the holidays. */
+    static List<Event> open(LocalDate day) {
+        List<Event> found = on(day, false);
+        found.removeIf(event -> isDone(event, day));
+        return found;
+    }
+
+    /** The first day with one of those among the next five, today included, or null. */
+    static LocalDate soon(LocalDate today) {
+        for (int i = 0; i <= 5; i++) if (!open(today.plusDays(i)).isEmpty()) return today.plusDays(i);
+        return null;
+    }
+
+    /** The day's events for the calendar, a tick before what is done; null for none. */
+    static String ticked(LocalDate day) {
+        StringBuilder names = new StringBuilder();
+        for (Event event : on(day, false)) names.append(names.length() == 0 ? "" : ", ").append(isDone(event, day) ? "\u2713 " : "").append(event.name);
+        return names.length() == 0 ? null : names.toString();
     }
 
     static List<Event> parse(String text) {

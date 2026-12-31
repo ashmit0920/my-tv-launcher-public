@@ -3459,6 +3459,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ViewGroup bar = findViewById(R.id.topButtons);
         int edge = Math.round(3 * density), gap = Math.round(2 * density);
         bar.setPadding(edge, edge, edge, edge);
+        // Level with the middle of the greeting and the clock together.
+        ((ViewGroup.MarginLayoutParams) bar.getLayoutParams()).bottomMargin = Math.round(18 * density);
         // The dock's glass; see DockDecoration.
         android.graphics.drawable.GradientDrawable glass = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,

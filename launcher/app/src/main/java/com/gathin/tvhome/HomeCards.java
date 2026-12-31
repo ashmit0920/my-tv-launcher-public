@@ -391,7 +391,7 @@ final class HomeCards extends ViewGroup {
             FrameLayout.LayoutParams all = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
             addView(picture, all);
             View shade = new View(context);
-            shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[] {0xF0000000, 0xA0000000, 0x10000000}));
+            shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[] {0xF5000000, 0xD0000000, 0x00000000}));
             shade.setVisibility(GONE);
             addView(shade, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, Math.round(100 * SCALE * density), Gravity.BOTTOM));
             addView(words, new FrameLayout.LayoutParams(all));

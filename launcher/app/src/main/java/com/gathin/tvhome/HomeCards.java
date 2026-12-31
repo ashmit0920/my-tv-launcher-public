@@ -385,6 +385,35 @@ final class HomeCards extends ViewGroup {
         canvas.restore();
     }
 
+    /** A wide picture whole, from the card's top edge: the words' shade hides the rest. A taller one fills the card. */
+    private static final class Poster extends ImageView {
+        private final android.graphics.Matrix place = new android.graphics.Matrix();
+
+        Poster(Context context) {
+            super(context);
+            setScaleType(ScaleType.MATRIX);
+        }
+
+        @Override public void setImageDrawable(Drawable drawable) {
+            super.setImageDrawable(drawable);
+            fit();
+        }
+
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            super.onSizeChanged(w, h, oldW, oldH);
+            fit();
+        }
+
+        private void fit() {
+            Drawable d = getDrawable();
+            if (place == null || d == null || d.getIntrinsicWidth() <= 0 || getWidth() == 0) return;
+            float scale = getWidth() / (float) d.getIntrinsicWidth();
+            place.setScale(scale, scale);
+            place.postTranslate(0, Math.min(0, (getHeight() - d.getIntrinsicHeight() * scale) / 2));
+            setImageMatrix(place);
+        }
+    }
+
     // ---- the roulette ----------------------------------------------------------------------------
 
     /** OK plays the title on the card, a spin's or the evening's. Holding OK spins through the streaming apps' films and series; with no title on the card OK does too. */
@@ -408,8 +437,7 @@ final class HomeCards extends ViewGroup {
             shape.setColor(0x01000000);
             setBackground(shape);
             setClipToOutline(true);
-            picture = new ImageView(context);
-            picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            picture = new Poster(context);
             words = new View(context) {
                 @Override protected void onDraw(Canvas canvas) {
                     drawWords(canvas, getWidth() / (SCALE * density));

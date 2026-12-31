@@ -126,6 +126,8 @@ final class HomeCards extends ViewGroup {
         final String title, name;
         final int color;
         final boolean birthday;
+        /** What the card wears for a holiday today or tomorrow, else null. */
+        HolidayArt art;
 
         private Next(LocalDate day, String title, String name, int color, boolean birthday) {
             this.day = day;
@@ -138,13 +140,17 @@ final class HomeCards extends ViewGroup {
         static Next from(LocalDate today) {
             LocalDate birthday = Birthdays.soon(today), holiday = Holidays.next(today), event = Events.next(today, false);
             if (event != null && (event.isAfter(today.plusDays(5)) || holiday != null && !event.isBefore(holiday))) event = null;
-            if (birthday != null && (event == null || !event.isBefore(birthday)))
+            boolean near = holiday != null && !holiday.isAfter(today.plusDays(1));
+            if (birthday != null && (event == null || !event.isBefore(birthday)) && !(near && holiday.isBefore(birthday)))
                 return new Next(birthday, birthday.equals(today) ? "Happy Birthday!" : "Next Birthday", Birthdays.on(birthday), VIOLET, true);
             if (event != null) {
                 Events.Event first = Events.on(event, false).get(0);
                 return new Next(event, event.equals(today) ? first.tag : "Next " + first.tag, Events.names(Events.on(event, false)), Events.color(first.tag), false);
             }
-            return new Next(holiday, "Next Holiday", holiday == null ? "" : Holidays.on(holiday), ORANGE, false);
+            HolidayArt art = near ? HolidayArt.of(Holidays.on(holiday)) : null;
+            Next next = new Next(holiday, near && holiday.equals(today) ? "Holiday Today" : "Next Holiday", holiday == null ? "" : Holidays.on(holiday), art == null ? ORANGE : art.color(), false);
+            next.art = art;
+            return next;
         }
     }
 
@@ -250,9 +256,13 @@ final class HomeCards extends ViewGroup {
             LocalDate next = event.day, birthday = event.birthday ? next : null;
             String title = event.title;
             int color = event.color;
-            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null);
+            WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null || event.art != null);
             if (birthday != null) decorate(canvas, width, (int) ChronoUnit.DAYS.between(today, birthday));
-            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, 0.35f * GlassTint.amount), room);
+            if (event.art != null) {
+                decorate(canvas, width, event.art, next.equals(today) ? HolidayArt.DAY : HolidayArt.BEFORE);
+                room = width - 104;   // beside the large picture
+            }
+            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null || event.art != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, 0.35f * GlassTint.amount), room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
                 return;
@@ -306,6 +316,40 @@ final class HomeCards extends ViewGroup {
             emoji(canvas, paint, "\uD83C\uDF81", 34, HEIGHT - 1, 22, -8);
             emoji(canvas, paint, "\uD83C\uDF1F", width * 0.44f, 1, 20, 12);              // star
             emoji(canvas, paint, "\uD83C\uDF88", 0, 66, 26, -12);
+        }
+    }
+
+    /** Where a holiday's pictures go, the first the largest: x (from the right when negative), y, size, turn. */
+    private static final float[][] SPOTS = {{-56, 78, 58, 0}, {-14, 18, 32, 14}, {4, 6, 28, -14}, {-14, 141, 30, 10}, {-46, 7, 23, -10}, {36, 148, 22, -8},
+            {-88, 141, 25, -8}, {0, 68, 24, -12}, {118, 1, 20, 12}, {112, 149, 22, -6}};
+
+    /** A holiday's own pictures and colours, this part of all there are. */
+    private static void decorate(Canvas canvas, float width, HolidayArt art, float part) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Random random = new Random(24);
+        for (int i = 0; i < Math.round(CONFETTI[0] * part); i++) {
+            float off = random.nextFloat() * 20 - 8, along = random.nextFloat();
+            float x = i % 4 < 2 ? along * width : i % 4 == 2 ? off : width - off;
+            float y = i % 4 == 0 ? off : i % 4 == 1 ? HEIGHT - off : along * HEIGHT;
+            int color = art.colors[i % art.colors.length];
+            float turn = random.nextInt(180);
+            if (art.powder) {   // soft clouds of colour, a few of them large
+                float round = i % 5 == 0 ? 17 : 4 + turn / 30;
+                paint.setShader(new android.graphics.RadialGradient(x, y, round, 0xCC000000 | color & 0xFFFFFF, color & 0xFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawCircle(x, y, round, paint);
+                paint.setShader(null);
+                continue;
+            }
+            paint.setColor(color);
+            canvas.save();
+            canvas.rotate(turn, x, y);
+            if (i % 3 == 0) canvas.drawCircle(x, y, 2.2f, paint);
+            else canvas.drawRoundRect(x - 4, y - 1.6f, x + 4, y + 1.6f, 1, 1, paint);
+            canvas.restore();
+        }
+        for (int i = 0; i < Math.round(SPOTS.length * part); i++) {
+            float[] at = SPOTS[i];
+            emoji(canvas, paint, art.emoji[i % art.emoji.length], at[0] < 0 ? width + at[0] : at[0], at[1], at[2], at[3]);
         }
     }
 

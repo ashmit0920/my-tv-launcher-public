@@ -4568,7 +4568,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
         }
         if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.app_library, this::onLibraryRequested);
-        if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
+        if (moduleCards && !cards.isEmpty()) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
         // Both open the TV maker's Daily Manage app, the place to free either of them.
         long[] memory = memUsedOfTotalMb();

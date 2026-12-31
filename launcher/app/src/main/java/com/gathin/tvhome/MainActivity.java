@@ -4965,7 +4965,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         picture.setClipToOutline(true);
         picture.setImageBitmap(code);
         // The picture carries its own name and password lines, so nothing secret is written here.
-        int high = Math.round(430 * density);
+        for (boolean title : new boolean[] {true, false}) {
+            TextView words = new TextView(this);
+            words.setText(title ? "Scan to Connect" : "Point your phone\u2019s camera at the code to join the Wi-Fi");
+            words.setTextSize(title ? 28 : 15);
+            words.setTextColor(title ? Color.WHITE : 0xCCFFFFFF);
+            words.setTypeface(getResources().getFont(title ? R.font.outfit_light : R.font.outfit_regular));
+            words.setGravity(Gravity.CENTER);
+            words.setPadding(0, 0, 0, Math.round((title ? 2 : 16) * density));
+            screen.addView(words);
+        }
+        int high = Math.round(390 * density);
         screen.addView(picture, new LinearLayout.LayoutParams(Math.round(high * code.getWidth() / (float) code.getHeight()), high));
         PopupWindow popup = glassPopup(screen, ViewGroup.LayoutParams.MATCH_PARENT);
         popup.setHeight(ViewGroup.LayoutParams.MATCH_PARENT);

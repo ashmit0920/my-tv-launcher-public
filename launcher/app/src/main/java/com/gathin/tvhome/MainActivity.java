@@ -3220,6 +3220,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    /** The TV's own page that looks for a new remote, headphones or keyboard: unlike the one above, open to every app. */
+    private void pairAccessory(Intent fallback) {
+        try {
+            startActivity(new Intent("com.google.android.intent.action.CONNECT_INPUT").setPackage("com.android.tv.settings"));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            openAccessories(fallback);
+        }
+    }
+
     /** Audio outputs need no Bluetooth permission, and the TV's remote, always connected, is not one. */
     private void updateBluetooth() {
         if (btnBluetooth == null) return;
@@ -3280,7 +3289,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // An input: action switches the TV input, as the tile for the same app does.
             String inputId = LaunchActions.inputId(launchActions.get(pkg));
             if (inputId != null) button.setOnClickListener(v -> openInput(inputId));
-            else if (BLUETOOTH_APP.equals(pkg)) button.setOnClickListener(v -> openAccessories(target));
+            else if (BLUETOOTH_APP.equals(pkg)) {
+                button.setOnClickListener(v -> openAccessories(target));
+                button.setOnLongClickListener(v -> {
+                    pairAccessory(target);
+                    return true;
+                });
+            }
             else button.setOnClickListener(v -> open(new Intent(target)));
             // After the network pill and the VPN pill; the Hebrew bar runs the other way, so before both there.
             boolean afterWifi = BLUETOOTH_APP.equals(pkg) != getResources().getBoolean(R.bool.rtl_menu_bar);

@@ -1073,7 +1073,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         addDayNight();
-        oneCapsule();
+        oneCapsule(cfg.dockOpacity);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
@@ -3423,11 +3423,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /** All top buttons in one glass capsule; a focused one is a white circle in it. */
-    private void oneCapsule() {
+    private void oneCapsule(int opacity) {
         ViewGroup bar = findViewById(R.id.topButtons);
         int edge = Math.round(3 * density), gap = Math.round(2 * density);
         bar.setPadding(edge, edge, edge, edge);
-        bar.setBackgroundResource(R.drawable.top_bar_bg);
+        // The dock's glass; see DockDecoration.
+        android.graphics.drawable.GradientDrawable glass = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {DockDecoration.glass(DockDecoration.GLASS_TOP, opacity), DockDecoration.glass(DockDecoration.GLASS_BOTTOM, opacity)});
+        glass.setCornerRadius(24 * density);
+        glass.setStroke(Math.max(1, Math.round(density)), DockDecoration.GLASS_EDGE);
+        bar.setBackground(glass);
         for (int i = 0; i < bar.getChildCount(); i++) {
             if (!(bar.getChildAt(i) instanceof TextView)) continue;
             bar.getChildAt(i).setBackgroundResource(R.drawable.pill_in_bar);
@@ -3514,8 +3520,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** The glass everywhere on Home as dark as the wallpaper needs it. */
     private void tintGlass() {
-        ViewGroup bar = findViewById(R.id.topButtons);
-        if (bar != null) bar.setBackgroundResource(GlassTint.amount > 0.35f ? R.drawable.top_bar_bg_strong : R.drawable.top_bar_bg);
         if (homeCards != null) homeCards.redraw();
         grid.invalidate();
     }

@@ -10,8 +10,8 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * What each holiday's card wears: one good emoji, a lamp at Diwali or a kite at Makar Sankranti, or a drawing in thin
- * lines, and a little gold dust. Quiet the day before, clearer on the day. Days of mourning wear nothing.
+ * What each holiday's card wears: a few emoji that belong to it, lamps at Diwali or kites at Makar Sankranti, or a
+ * drawing in thin lines, and a little gold dust. Quiet the day before, clearer on the day. Days of mourning wear nothing.
  */
 final class HolidayArt {
     enum Motif { FIREWORK, LAMP, COLOURS, SNOW, WHEEL, MOON, KITE, LOTUS, FLAME, HEART, BOW, RANGOLI }
@@ -25,7 +25,9 @@ final class HolidayArt {
     private static final String[][] LOVE = {{"rose day", "\uD83C\uDF39"}, {"propose", "\uD83D\uDC8D"}, {"chocolate", "\uD83C\uDF6B"}, {"teddy", "\uD83E\uDDF8"}, {"promise", "\uD83E\uDD1E"}, {"hug day", "\uD83E\uDD17"}, {"kiss day", "\uD83D\uDC8B"}, {"valentine", "\u2764\uFE0F"}, {"slap day", "\uD83D\uDC4B"}};
 
     final Motif motif;
-    /** The day's one picture, or "" where the lines say it all; and what the card says on the day, or null. */
+    /** Where the emoji go, the first in the middle: x, y, size, turn. */
+    private static final float[][] PLACES = {{0, 2, 58, 0}, {38, -42, 25, 12}, {-44, 40, 25, -12}, {40, 46, 22, 10}};
+    /** Emoji that belong to the day, the main one first, or "" where the lines say it all; and what the card says on the day, or null. */
     final String emoji, words;
     /** The lines' colour, and the card's glass. */
     final int color;
@@ -41,22 +43,26 @@ final class HolidayArt {
     static HolidayArt of(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         if (has(n, "muharram", "good friday", "martyrdom")) return null;
-        if (has(n, "holika", "lohri")) return new HolidayArt(Motif.FLAME, SAFFRON, "\uD83D\uDD25", n.contains("lohri") ? "Happy Lohri!" : null);
-        if (n.contains("holi") && !n.contains("holiday")) return new HolidayArt(Motif.COLOURS, PINK, "", "Bura Na Mano, Holi Hai!");
-        if (has(n, "diwali", "dhanteras", "govardhan")) return new HolidayArt(Motif.LAMP, GOLD, "\uD83E\uDE94", "Shubh Diwali!");
-        if (n.contains("christmas")) return new HolidayArt(Motif.SNOW, BLUE, "\uD83C\uDF84", "Yeshu Di Balle Balle!");
+        if (has(n, "holika", "lohri")) return new HolidayArt(Motif.FLAME, SAFFRON, "\uD83D\uDD25 \uD83C\uDF3E \u2728 \uD83D\uDD25", n.contains("lohri") ? "Happy Lohri!" : null);
+        if (n.contains("holi") && !n.contains("holiday")) return new HolidayArt(Motif.COLOURS, PINK, "\uD83C\uDFA8 \uD83D\uDCA6 \uD83C\uDF08 \uD83D\uDCA6", "Bura Na Mano, Holi Hai!");
+        if (has(n, "diwali", "dhanteras", "govardhan")) return new HolidayArt(Motif.LAMP, GOLD, "\uD83E\uDE94 \u2728 \uD83E\uDE94 \uD83C\uDF38", "Shubh Diwali!");
+        if (n.contains("christmas")) return new HolidayArt(Motif.SNOW, BLUE, "\uD83C\uDF84 \uD83C\uDF85 \u2744\uFE0F \uD83C\uDF81", "Yeshu Di Balle Balle!");
         if (n.contains("new year")) return new HolidayArt(Motif.FIREWORK, GOLD, "", "Happy New Year!");
-        if (has(n, "republic", "independence")) return new HolidayArt(Motif.WHEEL, BLUE, "\uD83C\uDDEE\uD83C\uDDF3", "Jai Hind!");
-        if (n.contains("easter")) return new HolidayArt(Motif.RANGOLI, PINK, "\uD83D\uDC23", null);
-        if (n.contains("janmashtami")) return new HolidayArt(Motif.LOTUS, BLUE, "\uD83E\uDD9A", "Jai Shri Krishna!");
-        if (n.contains("ganesh")) return new HolidayArt(Motif.RANGOLI, SAFFRON, "\uD83D\uDC18", "Ganpati Bappa Morya!");
-        if (has(n, "makar", "pongal", "vasant panchami")) return new HolidayArt(Motif.KITE, SAFFRON, "\uD83E\uDE81", null);
-        if (has(n, "eid", "milad", "bakrid", "karwa")) return new HolidayArt(Motif.MOON, GREEN, "\uD83C\uDF19", null);
-        if (has(n, "dussehra", "ram ", "rama", "hanuman")) return new HolidayArt(Motif.BOW, SAFFRON, "\uD83C\uDFF9", null);
-        for (String[] day : LOVE) if (n.contains(day[0])) return new HolidayArt(Motif.HEART, RED, day[1], null);
-        if (has(n, "raksha", "bhai")) return new HolidayArt(Motif.RANGOLI, RED, "", null);
-        if (has(n, "buddha", "mahavir", "gandhi", "guru", "valmiki", "ambedkar", "shivaratri")) return new HolidayArt(Motif.LOTUS, VIOLET, "\uD83E\uDEB7", null);
-        return new HolidayArt(Motif.RANGOLI, GOLD, "\uD83C\uDF3C", null);
+        if (has(n, "republic", "independence")) return new HolidayArt(Motif.WHEEL, BLUE, "\uD83C\uDDEE\uD83C\uDDF3 \uD83E\uDE81 \uD83D\uDD4A\uFE0F \uD83E\uDE81", "Jai Hind!");
+        if (n.contains("easter")) return new HolidayArt(Motif.RANGOLI, PINK, "\uD83D\uDC23 \uD83C\uDF37 \uD83E\uDD5A \uD83C\uDF37", null);
+        if (n.contains("janmashtami")) return new HolidayArt(Motif.LOTUS, BLUE, "\uD83E\uDD9A \uD83E\uDE88 \uD83C\uDF38 \u2728", "Jai Shri Krishna!");
+        if (n.contains("ganesh")) return new HolidayArt(Motif.RANGOLI, SAFFRON, "\uD83D\uDC18 \uD83C\uDF3A \uD83E\uDD65 \uD83C\uDF3A", "Ganpati Bappa Morya!");
+        if (n.contains("vasant panchami")) return new HolidayArt(Motif.KITE, GOLD, "\uD83E\uDE81 \uD83C\uDF3C \uD83E\uDE81 \u2600\uFE0F", null);
+        if (has(n, "makar", "pongal")) return new HolidayArt(Motif.KITE, SAFFRON, "\uD83E\uDE81 \u2600\uFE0F \uD83E\uDE81 \uD83C\uDF3E", null);
+        if (n.contains("karwa")) return new HolidayArt(Motif.MOON, RED, "\uD83C\uDF15 \uD83E\uDE94 \u2764\uFE0F \u2728", null);
+        if (n.contains("chhath")) return new HolidayArt(Motif.RANGOLI, SAFFRON, "\u2600\uFE0F \uD83E\uDE94 \uD83C\uDF3E \uD83E\uDE94", null);
+        if (has(n, "navratri", "navami", "ashtami") && !n.contains("ram ")) return new HolidayArt(Motif.RANGOLI, PINK, "\uD83D\uDC83 \uD83E\uDE94 \uD83C\uDF3A \u2728", null);
+        if (has(n, "eid", "milad", "bakrid")) return new HolidayArt(Motif.MOON, GREEN, "\uD83C\uDF19 \u2B50 \uD83D\uDD4C \u2728", null);
+        if (has(n, "dussehra", "ram ", "rama", "hanuman")) return new HolidayArt(Motif.BOW, SAFFRON, "\uD83C\uDFF9 \uD83D\uDD25 \uD83C\uDF3C \u2728", null);
+        for (String[] day : LOVE) if (n.contains(day[0])) return new HolidayArt(Motif.HEART, RED, day[1] + (day[0].equals("slap day") ? " \uD83D\uDE02" : " \uD83D\uDC95 \u2764\uFE0F \u2728"), null);
+        if (has(n, "raksha", "bhai")) return new HolidayArt(Motif.RANGOLI, RED, "\uD83C\uDF80 \uD83D\uDC9B \uD83C\uDF6C \u2728", null);
+        if (has(n, "buddha", "mahavir", "gandhi", "guru", "valmiki", "ambedkar", "shivaratri")) return new HolidayArt(Motif.LOTUS, VIOLET, "\uD83E\uDEB7 \uD83D\uDD4A\uFE0F \u2728 \uD83E\uDEB7", null);
+        return new HolidayArt(Motif.RANGOLI, GOLD, "\uD83C\uDF3C \uD83C\uDF38 \u2728 \uD83C\uDF3C", null);
     }
 
     private static boolean has(String name, String... parts) {
@@ -89,12 +95,19 @@ final class HolidayArt {
                 lines(canvas, paint);
                 canvas.restore();
             }
-            float size = part < DAY ? 46 : 62;   // smaller and a little faint the day before
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(clear(WHITE, part < DAY ? 0.75f : 1));
-            paint.setTextSize(size);
+            paint.setColor(clear(WHITE, part < DAY ? 0.75f : 1));   // smaller, fewer and a little faint the day before
             paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(emoji, 0, size * 0.36f, paint);
+            String[] all = emoji.split(" ");
+            for (int i = 0; i < Math.min(all.length, part < DAY ? 2 : 4); i++) {
+                float[] at = PLACES[i];
+                float size = part < DAY ? at[2] * 0.8f : at[2];
+                paint.setTextSize(size);
+                canvas.save();
+                canvas.rotate(at[3], at[0], at[1]);
+                canvas.drawText(all[i], at[0], at[1] + size * 0.36f, paint);
+                canvas.restore();
+            }
         } else {
             pen(paint, 1.5f * part);
             lines(canvas, paint);

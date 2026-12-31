@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -19,13 +20,15 @@ public class HolidayArtTest {
         assertEquals(HolidayArt.Motif.FIREWORK, HolidayArt.of("New Year's Day").motif);
     }
 
-    @Test public void oneGoodEmoji() {
-        assertEquals("\uD83E\uDE94", HolidayArt.of("Diwali").emoji);
-        assertEquals("\uD83E\uDE81", HolidayArt.of("Vasant Panchami, Promise Day").emoji);
-        assertEquals("\uD83E\uDE81", HolidayArt.of("Makar Sankranti, Pongal").emoji);
-        assertEquals("\uD83C\uDF84", HolidayArt.of("Christmas").emoji);
+    @Test public void theDaysOwnEmoji() {
+        assertTrue(HolidayArt.of("Diwali").emoji.startsWith("\uD83E\uDE94"));
+        assertTrue(HolidayArt.of("Vasant Panchami, Promise Day").emoji.startsWith("\uD83E\uDE81"));
+        assertTrue(HolidayArt.of("Makar Sankranti, Pongal").emoji.startsWith("\uD83E\uDE81"));
+        assertTrue(HolidayArt.of("Christmas").emoji.startsWith("\uD83C\uDF84"));
+        assertTrue(HolidayArt.of("Rose Day").emoji.startsWith("\uD83C\uDF39"));
+        assertTrue(HolidayArt.of("Navratri begins").emoji.startsWith("\uD83D\uDC83"));
+        assertTrue(HolidayArt.of("Ram Navami").emoji.startsWith("\uD83C\uDFF9"));
         assertEquals("Yeshu Di Balle Balle!", HolidayArt.of("Christmas").words);
-        assertEquals("\uD83C\uDF39", HolidayArt.of("Rose Day").emoji);
         assertEquals("", HolidayArt.of("New Year's Day").emoji);
     }
 

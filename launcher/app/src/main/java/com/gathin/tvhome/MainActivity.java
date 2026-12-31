@@ -3689,16 +3689,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
-    private static final long SPEECH_STAYS_MS = 24_000, SPEECH_EVERY_MS = 10 * 60_000;
+    private static final long SPEECH_STAYS_MS = 24_000;
     private android.animation.ValueAnimator speechAnimator;
     private final Runnable speak = this::speak, hush = () -> popSpeech(0f);
 
-    /** The buddy says a roast, which goes away by itself; the next comes ten minutes later, or on the next return Home. */
+    /** The buddy says a roast, which goes away by itself; the next comes Roast.every minutes later, or on the next return Home. */
     private void speak() {
-        if (!Roast.on || dockDecoration == null || dockDecoration.buddy == null) return;
+        if (!Roast.on || Roast.every == 0 || dockDecoration == null || dockDecoration.buddy == null) return;
         handler.removeCallbacks(speak);
         handler.removeCallbacks(hush);
-        handler.postDelayed(speak, SPEECH_EVERY_MS);
+        handler.postDelayed(speak, Roast.every * 60_000L);
         if (gravityOff || belowLevel != 0) return;   // no room for it under the top bar
         Roast.next();
         dockDecoration.speech = Roast.line(java.time.LocalDateTime.now());

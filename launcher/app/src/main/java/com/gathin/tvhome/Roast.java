@@ -738,6 +738,15 @@ final class Roast {
         return true;
     }
 
+    static final String EVERY = "jokes_every";
+    /** Minutes between two jokes; 0 is never. */
+    static final int[] MINUTES = {0, 5, 10, 20, 30, 60};
+    static volatile int every = 10;
+
+    static String often(int minutes) {
+        return minutes == 0 ? "Never" : minutes == 60 ? "Every hour" : "Every " + minutes + " min";
+    }
+
     private Roast() {
     }
 

@@ -94,7 +94,7 @@ final class WeatherStrip extends View {
         }, "weather").start();
     }
 
-    private static String fetch(String address) {
+    static String fetch(String address) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(address).openConnection();

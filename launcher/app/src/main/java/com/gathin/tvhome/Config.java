@@ -45,6 +45,8 @@ final class Config {
     static final String ROWS_BELOW_DOCK_KEY = "rows_below_dock";
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
+    /** Typed on the TV, over the theme's own. */
+    static final String NAME_KEY = "my_name", CITY_KEY = "my_city", LATITUDE_KEY = "my_latitude", LONGITUDE_KEY = "my_longitude";
     static final String CLOCK_FORMAT_KEY = "clock_format";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
@@ -750,6 +752,13 @@ final class Config {
         // so Launcher settings can still choose another one, or the theme's rotation.
         if (mounted && syncThemeChoices(choices, dir, file) && json != null && !string(json, "wallpaper_start", "").isEmpty()) {
             choices.edit().putString(WALLPAPER_CHOICE_KEY, string(json, "wallpaper_start", "")).commit();
+        }
+        greetingName = choices.getString(NAME_KEY, greetingName);
+        Roast.every = choices.getInt(Roast.EVERY, 10);
+        if (choices.contains(CITY_KEY)) {
+            weatherCity = choices.getString(CITY_KEY, "");
+            weatherLatitude = choices.getFloat(LATITUDE_KEY, 0);
+            weatherLongitude = choices.getFloat(LONGITUDE_KEY, 0);
         }
         int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;

@@ -41,7 +41,7 @@ public final class LauncherSettingsActivity extends Activity {
     private ScrollView scroll;
     private TextView hint;
     private int columns, rowsBelowDock, dockOpacity;
-    private String clockFormat;
+    private String clockFormat, name;
     private boolean animations, advancedEffects;
 
     @Override
@@ -75,6 +75,22 @@ public final class LauncherSettingsActivity extends Activity {
             choices.edit().putString(Config.CLOCK_FORMAT_KEY, clockFormat).apply();
             changed();
         }, "System follows the TV's own clock");
+
+        head("You");
+        row("Your name", () -> name, () -> RemoteMenu.type(this, "Your name in the greeting", name, words -> {
+            name = words;
+            choices.edit().putString(Config.NAME_KEY, words).apply();
+            changed();
+            refresh();
+        }), null, "Good evening, and then this");
+        row("Weather city", () -> Config.weatherCity, () -> RemoteMenu.type(this, "Which city?", Config.weatherCity, this::findCity), null, "The weather and air on the first card");
+        if (Roast.on) row("Deadpool talks", () -> Roast.often(Roast.every), null, by -> {
+            int at = 2;
+            for (int i = 0; i < Roast.MINUTES.length; i++) if (Roast.MINUTES[i] == Roast.every) at = i;
+            Roast.every = Roast.MINUTES[step(at, by, Roast.MINUTES.length)];
+            choices.edit().putInt(Roast.EVERY, Roast.every).apply();
+            changed();
+        }, "While Home shows, and each time you come back");
 
         head("Apps");
         if (config.launcherSettingsButton) row(getString(R.string.reorder), null, () -> {
@@ -126,6 +142,7 @@ public final class LauncherSettingsActivity extends Activity {
         rowsBelowDock = config.rowsBelowDock;
         dockOpacity = config.dockOpacity;
         clockFormat = config.clockFormat;
+        name = config.greetingName;
         animations = config.animations;
         advancedEffects = config.animations && config.advancedEffects;
     }
@@ -229,6 +246,28 @@ public final class LauncherSettingsActivity extends Activity {
         StringBuilder words = new StringBuilder();
         for (String word : name.split(" +")) if (!word.isEmpty()) words.append(words.length() == 0 ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
         return words.length() == 0 ? file : words.toString();
+    }
+
+    private void findCity(String words) {
+        new Thread(() -> {
+            List<Place> found = Place.find(words);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (found == null || found.isEmpty()) {
+                    Toast.makeText(this, found == null ? "No answer. Is the TV online?" : "No city called " + words, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                RemoteMenu menu = new RemoteMenu(this, "Which one?");
+                for (Place place : found) menu.row(place.label, () -> {
+                    Config.weatherCity = place.name;
+                    choices.edit().putString(Config.CITY_KEY, place.name).putFloat(Config.LATITUDE_KEY, (float) place.latitude)
+                            .putFloat(Config.LONGITUDE_KEY, (float) place.longitude).apply();
+                    changed();
+                    refresh();
+                });
+                menu.open();
+            });
+        }, "FindCity").start();
     }
 
     private void showWallpaperPicker() {
@@ -339,7 +378,8 @@ public final class LauncherSettingsActivity extends Activity {
     private void followTheme() {
         DayNight.clear(choices.edit()).remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                 .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY).remove(DayNight.ON)
-                .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).remove(GlassTint.KEY).remove(Tonight.KEY).commit();
+                .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).remove(GlassTint.KEY).remove(Tonight.KEY)
+                .remove(Config.NAME_KEY).remove(Config.CITY_KEY).remove(Config.LATITUDE_KEY).remove(Config.LONGITUDE_KEY).remove(Roast.EVERY).commit();
         read(Config.load(this));
         changed();
         refresh();
@@ -359,7 +399,8 @@ public final class LauncherSettingsActivity extends Activity {
         return choices.contains("columns") || choices.contains(Config.ROWS_BELOW_DOCK_KEY)
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY) || choices.contains(Config.DOCK_OPACITY_KEY)
-                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY) || choices.contains(GlassTint.KEY) || choices.contains(Tonight.KEY);
+                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY) || choices.contains(GlassTint.KEY) || choices.contains(Tonight.KEY)
+                || choices.contains(Config.NAME_KEY) || choices.contains(Config.CITY_KEY) || choices.contains(Roast.EVERY);
     }
 
     private void open(Intent intent) {

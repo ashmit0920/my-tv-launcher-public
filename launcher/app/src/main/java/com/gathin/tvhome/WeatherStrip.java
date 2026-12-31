@@ -331,7 +331,7 @@ final class WeatherStrip extends View {
         boolean stained = color != WHITE;
         RectF box = new RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0x59080A12);
+        paint.setColor(GlassTint.between(0x59, 0xB8) << 24 | 0x080A12);
         canvas.drawRoundRect(box, round, round, paint);
         paint.setColor(WHITE);
         paint.setShader(new LinearGradient(0, 0, stained ? width * 0.6f : 0, height,

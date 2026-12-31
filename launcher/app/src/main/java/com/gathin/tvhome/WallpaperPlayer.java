@@ -37,7 +37,11 @@ final class WallpaperPlayer {
     private final List<File> files;
     private final long interval;
     private final String order;
-    private final SharedPreferences preferences;
+    private final SharedPreferences preferences, choices;
+    /** Stronger glass for the picture decoded last; it holds once that is on screen. */
+    private volatile float nextTint;
+    /** Told when the glass has changed with the picture. */
+    Runnable onTint;
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
     private final Random random = new Random();
     private final int width;
@@ -74,6 +78,7 @@ final class WallpaperPlayer {
         dimColor = config.wallpaperDim > 0 ? (config.wallpaperDim * 255 / 100) << 24 : 0;
         order = config.wallpaperOrder;
         preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
+        choices = context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         moods = config.wallpaperMoods;
         latitude = moods.isEmpty() ? "" : context.getString(R.string.latitude);
         longitude = moods.isEmpty() ? "" : context.getString(R.string.longitude);
@@ -338,6 +343,10 @@ final class WallpaperPlayer {
         // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
         image.setImageBitmap(bitmap);
+        if (GlassTint.amount != nextTint) {
+            GlassTint.amount = nextTint;
+            if (onTint != null) onTint.run();
+        }
         if (old != null && old != bitmap) image.postDelayed(old::recycle, 500);
     }
 
@@ -367,18 +376,20 @@ final class WallpaperPlayer {
             // and the GPU converts the full-screen picture on every frame: ~90% late frames on a MiTV-MOOQ1 (Mali,
             // Android 10) against 0% for the same picture without the profile.
             options.inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
-            options.inMutable = dimColor != 0;
+            options.inMutable = true;   // the dim and the shade are painted into it
             Bitmap decoded = BitmapFactory.decodeFile(file.getPath(), options);
             if (decoded == null) return null;
             if (degrees != 0) {
                 decoded = WallpaperOrientation.apply(decoded, degrees);
-                if (dimColor != 0 && !decoded.isMutable()) {
+                if (!decoded.isMutable()) {
                     Bitmap mutable = decoded.copy(decoded.getConfig(), true);
                     decoded.recycle();
                     decoded = mutable;
                 }
             }
             if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
+            nextTint = GlassTint.of(GlassTint.choice(choices), GlassTint.brightness(decoded));
+            GlassTint.shade(decoded, nextTint);
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
             Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);

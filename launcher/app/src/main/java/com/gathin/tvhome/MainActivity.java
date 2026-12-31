@@ -611,7 +611,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
+        GlassTint.amount = 0;
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
+        wallpaperPlayer.onTint = this::tintGlass;
+        root.post(this::tintGlass);   // once everything is there
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
@@ -3358,6 +3361,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!picture.isFile()) return;
         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, wanted).apply();
         wallpaperPlayer.settle(picture);
+    }
+
+    /** The glass everywhere on Home as dark as the wallpaper needs it. */
+    private void tintGlass() {
+        ViewGroup bar = findViewById(R.id.topButtons);
+        for (int i = 0; bar != null && i < bar.getChildCount(); i++) {
+            if (bar.getChildAt(i) instanceof TextView) bar.getChildAt(i).setBackgroundResource(GlassTint.amount > 0.35f ? R.drawable.pill_bg_strong : R.drawable.pill_bg);
+        }
+        if (homeCards != null) homeCards.redraw();
+        grid.invalidate();
     }
 
     private void shrinkHome(boolean small) {

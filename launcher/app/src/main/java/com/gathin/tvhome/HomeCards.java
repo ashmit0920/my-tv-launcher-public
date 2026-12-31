@@ -178,6 +178,15 @@ final class HomeCards extends ViewGroup {
         return card.requestFocus();
     }
 
+    void redraw() {
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).invalidate();
+        roulette.words.invalidate();
+    }
+
+    private static int dim() {
+        return GlassTint.between(0xB3, 0xE6) << 24 | 0xFFFFFF;
+    }
+
     void tick() {
         holiday.invalidate();
     }
@@ -213,7 +222,7 @@ final class HomeCards extends ViewGroup {
             int color = birthday != null ? VIOLET : ORANGE;
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null);
             if (birthday != null) decorate(canvas, width, (int) ChronoUnit.DAYS.between(today, birthday));
-            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null ? GlassView.lift(color, 0.6f) : color, room);
+            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, 0.35f * GlassTint.amount), room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
                 return;
@@ -221,11 +230,11 @@ final class HomeCards extends ViewGroup {
             long days = ChronoUnit.DAYS.between(today, next);
             String big = days == 0 ? "Today" : Long.toString(days);
             text(canvas, paint, big, 20, 90, 56, thin, WHITE, room);
-            if (days > 0) text(canvas, paint, days == 1 ? "day to go" : "days to go", 20 + paint.measureText(big) + 12, 90, 16, regular, DIM, room);
+            if (days > 0) text(canvas, paint, days == 1 ? "day to go" : "days to go", 20 + paint.measureText(big) + 12, 90, 16, regular, dim(), room);
             String name = (birthday != null ? Birthdays.on(next) : Holidays.on(next)).replace("*", "");
             text(canvas, paint, name, 22, 114, 15, medium, WHITE, room);
             text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
-                    + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, DIM, room);
+                    + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, dim(), room);
             setContentDescription(title + ": " + name + ", " + next);
         }
     }
@@ -371,14 +380,14 @@ final class HomeCards extends ViewGroup {
             if (picked != null) {
                 text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);
                 text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFFFB3D8, room);
-                text(canvas, paint, "OK spins again · Hold OK to play", 22, 135, 12, regular, DIM, room);
+                text(canvas, paint, "OK spins again · Hold OK to play", 22, 135, 12, regular, dim(), room);
                 return;
             }
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK, Roulette.this.isFocused());
-            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : PINK, room);
+            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : GlassView.lift(PINK, 0.35f * GlassTint.amount), room);
             if (turn >= 0 && shown != null) {
                 text(canvas, paint, shown.title, 22, 86, 24, regular, WHITE, room);
-                text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, DIM, room);
+                text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, dim(), room);
                 return;
             }
             canvas.save();
@@ -388,7 +397,7 @@ final class HomeCards extends ViewGroup {
             dice.draw(canvas);
             canvas.restore();
             text(canvas, paint, pool.isEmpty() ? "Nothing to pick yet" : "Can't decide?", 76, 78, 20, regular, WHITE, width - 98);
-            text(canvas, paint, pool.isEmpty() ? "No streaming app found" : "OK picks a film or series for you", 22, 120, 13, regular, DIM, room);
+            text(canvas, paint, pool.isEmpty() ? "No streaming app found" : "OK picks a film or series for you", 22, 120, 13, regular, dim(), room);
         }
     }
 }

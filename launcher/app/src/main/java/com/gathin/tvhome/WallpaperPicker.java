@@ -49,6 +49,7 @@ final class WallpaperPicker extends Dialog {
     private final float density;
     private final TextView name;
     private Runnable waiting;
+    private File shown;
     private final SharedPreferences choices;
     private final List<File> pictures;
     private final Map<String, String> captions;
@@ -106,14 +107,14 @@ final class WallpaperPicker extends Dialog {
         return file == null ? "" : captions.containsKey(file) ? captions.get(file) : file.replaceFirst("\\.[^.]*$", "");
     }
 
-    /** Before the pictures: day and night. */
+    /** Before the pictures: day and night, and the glass. */
     private View optionsCard(Context context) {
         FrameLayout card = plain(context, "Options", R.drawable.ic_settings);
         card.setContentDescription("Wallpaper options");
         card.setOnFocusChangeListener((v, focused) -> {
             card.setForeground(focused ? plate(0, 0xFFFFFFFF, 3) : null);
             if (!focused) return;
-            name.setText("Day and night pictures");
+            name.setText("Day and night, stronger glass");
             ((HorizontalScrollView) card.getParent().getParent()).smoothScrollTo(0, 0);
         });
         card.setOnClickListener(v -> options());
@@ -127,6 +128,10 @@ final class WallpaperPicker extends Dialog {
                 .row("Night starts", () -> DayNight.time(DayNight.from(choices, false)), null, step -> DayNight.move(choices, false, step))
                 .row("Day picture", () -> caption(choices.getString(DayNight.DAY, null)), null, step -> turn(DayNight.DAY, step))
                 .row("Night picture", () -> caption(choices.getString(DayNight.NIGHT, null)), null, step -> turn(DayNight.NIGHT, step))
+                .row("Stronger glass", () -> GlassTint.name(choices), null, step -> {
+                    GlassTint.turn(choices, step);
+                    if (shown != null) preview(shown);
+                })
                 .open();
     }
 
@@ -163,6 +168,7 @@ final class WallpaperPicker extends Dialog {
 
     /** Held-down arrows run past the pictures without loading each at full size. */
     private void preview(File picture) {
+        shown = picture;
         if (waiting != null) handler.removeCallbacks(waiting);
         handler.postDelayed(waiting = () -> listener.onPreview(picture), 160);
     }

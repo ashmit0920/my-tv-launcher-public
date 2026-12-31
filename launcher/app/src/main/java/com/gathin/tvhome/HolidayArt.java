@@ -41,7 +41,7 @@ final class HolidayArt {
     static HolidayArt of(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         if (has(n, "muharram", "good friday", "martyrdom")) return null;
-        if (has(n, "holika", "lohri")) return new HolidayArt(Motif.FLAME, SAFFRON, "\uD83D\uDD25", "Happy Lohri!");
+        if (has(n, "holika", "lohri")) return new HolidayArt(Motif.FLAME, SAFFRON, "\uD83D\uDD25", n.contains("lohri") ? "Happy Lohri!" : null);
         if (n.contains("holi") && !n.contains("holiday")) return new HolidayArt(Motif.COLOURS, PINK, "", "Bura Na Mano, Holi Hai!");
         if (has(n, "diwali", "dhanteras", "govardhan")) return new HolidayArt(Motif.LAMP, GOLD, "\uD83E\uDE94", "Shubh Diwali!");
         if (n.contains("christmas")) return new HolidayArt(Motif.SNOW, BLUE, "\uD83C\uDF84", "Yeshu Di Balle Balle!");

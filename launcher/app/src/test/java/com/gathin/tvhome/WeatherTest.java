@@ -99,4 +99,22 @@ public class WeatherTest {
         assertEquals("Snow", Weather.words(86, true));
         assertEquals("Thunderstorm", Weather.words(95, true));
     }
+
+    @org.junit.Test public void warnsOnlyWhenItMatters() {
+        java.time.ZoneId utc = java.time.ZoneId.of("UTC");
+        int[] code = new int[30];
+        boolean[] day = new boolean[30];
+        double[] warm = new double[30];
+        Weather dry = new Weather(0, warm, code, day);
+        org.junit.Assert.assertNull(dry.alert(0, 120, utc));
+        org.junit.Assert.assertEquals("Bad air, keep windows shut", dry.alert(0, 300, utc));
+        code[4] = code[5] = 61;
+        org.junit.Assert.assertEquals("Rain at 4 AM", dry.alert(0, 400, utc));
+        org.junit.Assert.assertEquals("Rain until 6 AM", dry.alert(4 * Weather.HOUR, 0, utc));
+        code[4] = code[5] = 0;
+        code[8] = 45;
+        org.junit.Assert.assertEquals("Fog at 8 AM", dry.alert(0, 0, utc));
+        code[8] = 61;
+        org.junit.Assert.assertNull(dry.alert(0, 0, utc));   // still far off
+    }
 }

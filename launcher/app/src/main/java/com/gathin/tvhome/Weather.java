@@ -71,6 +71,28 @@ final class Weather {
         return Math.abs(warmer) < 2 ? "About the same as yesterday" : Math.abs(warmer) + "° " + (warmer > 0 ? "warmer" : "colder") + " than yesterday";
     }
 
+    static final int BAD_AIR = 300;
+
+    /** Only what is worth a warning: rain within six hours, air to keep out, fog within twelve; else null. */
+    String alert(long time, int air, ZoneId zone) {
+        int now = at(time);
+        if (now < 0) return null;
+        String rain = coming(now, 6, 51, 99, zone);
+        if (rain != null) return rain;
+        if (air >= BAD_AIR) return "Bad air, keep windows shut";
+        return coming(now, 12, 45, 48, zone);
+    }
+
+    /** "Rain at 6 PM", or "Rain until 8 PM" when it is already there. */
+    private String coming(int now, int hours, int from, int to, ZoneId zone) {
+        boolean here = code[now] >= from && code[now] <= to;
+        for (int i = now + 1; i < code.length && i <= now + (here ? 18 : hours); i++) {
+            boolean then = code[i] >= from && code[i] <= to;
+            if (then != here) return foul(code[here ? now : i]) + (here ? " until " : " at ") + clock(start + i * HOUR, zone);
+        }
+        return here ? foul(code[now]) + " for many hours" : null;
+    }
+
     private static String foul(int code) {
         if (code < 45) return null;
         String words = words(code, true);

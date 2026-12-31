@@ -823,7 +823,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     Math.round((homeCards != null ? HomeCards.HEIGHT * HomeCards.SCALE : WeatherStrip.HEIGHT) * density), Gravity.TOP);
             place.leftMargin = place.rightMargin = Math.round(57 * density);
-            place.topMargin = Math.round((homeCards != null ? 132 : 150) * density);
+            place.topMargin = Math.round((homeCards != null ? 126 : 150) * density);
             root.addView(overDock, root.indexOfChild(findViewById(R.id.hero)), place);   // under the dock and its names
         }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);

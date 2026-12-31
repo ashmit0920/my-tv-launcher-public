@@ -43,13 +43,13 @@ final class HomeCards extends ViewGroup {
     }
 
     /** In dp; the width is the dock's. */
-    static final int WIDTH = 846, HEIGHT = 150, ROUND = 28, GAP = 14;
+    static final int WIDTH = 846, HEIGHT = 150, ROUND = 28;
     /** The cards are drawn for that height and shown this much smaller, words and all. */
-    static final float SCALE = 0.9f;
-    /** One card's width in dp: nearly square. The space beside the three is where the weather opens to. */
-    static final int CARD = 156;
+    static final float SCALE = 1f;
+    /** One card's width in dp, and the space that leaves between the three. */
+    static final int CARD = 240, GAP = (WIDTH - 3 * CARD) / 2;
     /** A holiday's drawing: the card it was made for, and how much smaller it is shown. */
-    private static final float ART_WIDTH = 304, ART = 0.6f;
+    private static final float ART_WIDTH = 304, ART = 0.8f;
     private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
     /** Each card's own colour, in its glass and its name. */
     static final int BLUE = 0xFF5DB8FF, PINK = 0xFFFF6FB5, ORANGE = 0xFFFFA63D, VIOLET = 0xFFB57BFF;
@@ -358,7 +358,7 @@ final class HomeCards extends ViewGroup {
             emoji(canvas, paint, "\uD83C\uDF88", width - 42, 12, 27, -10);
             emoji(canvas, paint, "\uD83C\uDF89", 4, 6, 30, -14);                         // party popper
         }
-        if (days <= 2) emoji(canvas, paint, "\uD83C\uDF82", width - 32, 62, 42, 0);      // cake
+        if (days <= 2) emoji(canvas, paint, "\uD83C\uDF82", width - 52, 76, 58, 0);      // cake
         if (days <= 1) {
             emoji(canvas, paint, "\uD83C\uDF81", width - 14, HEIGHT - 8, 32, 10);        // present
             emoji(canvas, paint, "\u2728", 6, HEIGHT - 6, 24, 0);                        // sparkles
@@ -521,12 +521,12 @@ final class HomeCards extends ViewGroup {
             if (picked != null) {
                 text(canvas, paint, picked.title, 16, 101, 15, medium, WHITE, room);
                 text(canvas, paint, picked.applicationLabel + " \u00B7 " + picked.mood, 16, 118, 12, medium, 0xFFFFB3D8, room);
-                text(canvas, paint, "OK spins \u00B7 Hold plays", 16, 135, 12, regular, dim(), room);
+                text(canvas, paint, "OK spins again \u00B7 Hold OK to play", 16, 135, 12, regular, dim(), room);
                 return;
             }
             if (evening != null) {
                 // The hint only when it is of use.
-                String top = Roulette.this.isFocused() ? "Hold: Surprise Me" : "Tonight \u00B7 " + evening.applicationLabel;
+                String top = Roulette.this.isFocused() ? "Hold OK for Surprise Me" : "Tonight \u00B7 " + evening.applicationLabel;
                 paint.setTypeface(medium);
                 paint.setTextSize(11);
                 paint.setColor(0xA6000000);
@@ -553,7 +553,7 @@ final class HomeCards extends ViewGroup {
             dice.draw(canvas);
             canvas.restore();
             text(canvas, paint, pool.isEmpty() ? "Nothing yet" : "Can't decide?", 16, 114, 18, regular, WHITE, room);
-            text(canvas, paint, pool.isEmpty() ? "No app found" : "OK picks for you", 16, 134, 12, regular, dim(), room);
+            text(canvas, paint, pool.isEmpty() ? "No app found" : "OK picks a film or series", 16, 134, 12, regular, dim(), room);
         }
     }
 }

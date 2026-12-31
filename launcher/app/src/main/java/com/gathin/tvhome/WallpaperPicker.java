@@ -107,14 +107,14 @@ final class WallpaperPicker extends Dialog {
         return file == null ? "" : captions.containsKey(file) ? captions.get(file) : file.replaceFirst("\\.[^.]*$", "");
     }
 
-    /** Before the pictures: day and night, and the glass. */
+    /** Before the pictures: day and night. */
     private View optionsCard(Context context) {
         FrameLayout card = plain(context, "Options", R.drawable.ic_settings);
         card.setContentDescription("Wallpaper options");
         card.setOnFocusChangeListener((v, focused) -> {
             card.setForeground(focused ? plate(0, 0xFFFFFFFF, 3) : null);
             if (!focused) return;
-            name.setText("Day and night, stronger glass");
+            name.setText("Day and night pictures");
             ((HorizontalScrollView) card.getParent().getParent()).smoothScrollTo(0, 0);
         });
         card.setOnClickListener(v -> options());
@@ -128,10 +128,6 @@ final class WallpaperPicker extends Dialog {
                 .row("Night starts", () -> DayNight.time(DayNight.from(choices, false)), null, step -> DayNight.move(choices, false, step))
                 .row("Day picture", () -> picked(DayNight.DAY), null, step -> turn(DayNight.DAY, step))
                 .row("Night picture", () -> picked(DayNight.NIGHT), null, step -> turn(DayNight.NIGHT, step))
-                .row("Stronger glass", () -> GlassTint.name(choices), null, step -> {
-                    GlassTint.turn(choices, step);
-                    if (shown != null) preview(shown);
-                })
                 .open();
     }
 

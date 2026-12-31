@@ -6,11 +6,9 @@ import org.junit.Test;
 
 public class GlassTintTest {
     @Test public void onlyBrightPicturesByThemselves() {
-        assertEquals(0f, GlassTint.of(GlassTint.AUTO, 45), 0);
-        assertEquals(0.5f, GlassTint.of(GlassTint.AUTO, 97.5f), 0.001f);
-        assertEquals(1f, GlassTint.of(GlassTint.AUTO, 177), 0);
-        assertEquals(1f, GlassTint.of(GlassTint.ON, 10), 0);
-        assertEquals(0f, GlassTint.of(GlassTint.OFF, 250), 0);
+        assertEquals(0f, GlassTint.of(45), 0);
+        assertEquals(0.5f, GlassTint.of(97.5f), 0.001f);
+        assertEquals(1f, GlassTint.of(177), 0);
     }
 
     @Test public void brightness() {

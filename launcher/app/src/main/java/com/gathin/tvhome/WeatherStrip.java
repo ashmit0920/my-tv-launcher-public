@@ -317,6 +317,15 @@ final class WeatherStrip extends View {
         text(canvas, words, from + 21, 32.3f, 12, medium, WHITE);
     }
 
+    /** The colour, dark enough for white words, and hardly see-through. */
+    private static int deep(int color, float full, float bright) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        hsv[1] = Math.min(hsv[1] * 1.1f, full);
+        hsv[2] = bright;
+        return Color.HSVToColor(0xF2, hsv);
+    }
+
     /** The dock's glass, white or stained, and when lit with its colour deep and glowing from the top left, over a tint that keeps small words readable on a bright photo. */
     static void glass(Canvas canvas, Paint paint, float width, float height, float round, int color, boolean lit) {
         int rgb = color & 0xFFFFFF;
@@ -331,8 +340,14 @@ final class WeatherStrip extends View {
         boolean stained = color != WHITE;
         RectF box = new RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(GlassTint.between(0x59, 0xB8) << 24 | 0x080A12);
-        canvas.drawRoundRect(box, round, round, paint);
+        if (GlassTint.solid) {
+            paint.setShader(new LinearGradient(0, 0, 0, height, deep(color, 0.62f, 0.27f), deep(color, 0.48f, 0.42f), Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(box, round, round, paint);
+            paint.setShader(null);
+        } else {
+            paint.setColor(GlassTint.between(0x59, 0xB8) << 24 | 0x080A12);
+            canvas.drawRoundRect(box, round, round, paint);
+        }
         paint.setColor(WHITE);
         paint.setShader(new LinearGradient(0, 0, stained ? width * 0.6f : 0, height,
                 (lit ? 0xB3000000 : stained ? 0x5C000000 : 0x24000000) | rgb, (lit ? 0x4D000000 : stained ? 0x1A000000 : 0x0D000000) | rgb, Shader.TileMode.CLAMP));

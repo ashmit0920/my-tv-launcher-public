@@ -223,7 +223,7 @@ final class HomeCards extends ViewGroup {
     }
 
     private static int dim() {
-        return GlassTint.between(0xB3, 0xE6) << 24 | 0xFFFFFF;
+        return (GlassTint.solid ? 0xD0 : GlassTint.between(0xB3, 0xE6)) << 24 | 0xFFFFFF;
     }
 
     void tick() {
@@ -276,7 +276,7 @@ final class HomeCards extends ViewGroup {
                 event.art.draw(canvas, width, HEIGHT, next.equals(today) ? HolidayArt.DAY : HolidayArt.BEFORE);
                 room = width - 134;   // beside the drawing
             }
-            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null || event.art != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, 0.35f * GlassTint.amount), room);
+            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null || event.art != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, GlassTint.solid ? 0.5f : 0.35f * GlassTint.amount), room);
             if (next == null) {
                 text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
                 return;
@@ -441,7 +441,7 @@ final class HomeCards extends ViewGroup {
                 return;
             }
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK, Roulette.this.isFocused());
-            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : GlassView.lift(PINK, 0.35f * GlassTint.amount), room);
+            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : GlassView.lift(PINK, GlassTint.solid ? 0.5f : 0.35f * GlassTint.amount), room);
             if (turn >= 0 && shown != null) {
                 text(canvas, paint, shown.title, 22, 86, 24, regular, WHITE, room);
                 text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, dim(), room);

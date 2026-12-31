@@ -55,10 +55,10 @@ public final class LauncherSettingsActivity extends Activity {
 
         head("Look");
         row(getString(R.string.wallpaper_label), this::wallpaper, this::showWallpaperPicker, null, "The picture behind Home");
-        row("Stronger glass", () -> GlassTint.name(choices), null, by -> {
-            GlassTint.turn(choices, by);
+        row("Cards", () -> GlassTint.solid(choices) ? "Solid" : "Glass", null, by -> {
+            choices.edit().putBoolean(GlassTint.KEY, !GlassTint.solid(choices)).apply();
             changed();
-        }, "Darker cards and icons, easier to read on a bright picture");
+        }, "Solid is easy to read on every picture; glass lets the picture through");
         row("Dock glass", () -> dockOpacity + "%", null, by -> {
             dockOpacity = DOCK_OPACITIES[step(indexOf(DOCK_OPACITIES, dockOpacity), by, DOCK_OPACITIES.length)];
             choices.edit().putInt(Config.DOCK_OPACITY_KEY, dockOpacity).apply();
@@ -333,7 +333,7 @@ public final class LauncherSettingsActivity extends Activity {
     private void followTheme() {
         DayNight.clear(choices.edit()).remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                 .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY).remove(DayNight.ON)
-                .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
+                .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).remove(GlassTint.KEY).commit();
         read(Config.load(this));
         changed();
         refresh();
@@ -353,7 +353,7 @@ public final class LauncherSettingsActivity extends Activity {
         return choices.contains("columns") || choices.contains(Config.ROWS_BELOW_DOCK_KEY)
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY) || choices.contains(Config.DOCK_OPACITY_KEY)
-                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
+                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY) || choices.contains(GlassTint.KEY);
     }
 
     private void open(Intent intent) {

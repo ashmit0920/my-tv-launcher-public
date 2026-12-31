@@ -388,7 +388,7 @@ final class WallpaperPlayer {
                 }
             }
             if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
-            nextTint = GlassTint.of(GlassTint.choice(choices), GlassTint.brightness(decoded));
+            nextTint = GlassTint.of(GlassTint.brightness(decoded));
             GlassTint.shade(decoded, nextTint);
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.

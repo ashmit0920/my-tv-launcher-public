@@ -12,31 +12,22 @@ import android.graphics.Shader;
  * measured once, when a picture is loaded; the shade is painted into the picture and costs nothing afterwards.
  */
 final class GlassTint {
-    static final String KEY = "stronger_glass", AUTO = "auto", ON = "on", OFF = "off";
+    static final String KEY = "solid_cards";
+    /** Home's cards in a deep colour of their own, as the weather is, instead of glass the picture shows through. */
+    static volatile boolean solid = true;
     /** How much darker the glass of the picture on screen is, 0 to 1. */
     static volatile float amount;
 
     private GlassTint() {
     }
 
-    static String choice(SharedPreferences choices) {
-        return choices.getString(KEY, AUTO);
-    }
-
-    /** Auto, On, Off and round again. */
-    static void turn(SharedPreferences choices, int step) {
-        String[] all = {AUTO, ON, OFF};
-        int at = ON.equals(choice(choices)) ? 1 : OFF.equals(choice(choices)) ? 2 : 0;
-        choices.edit().putString(KEY, all[Math.floorMod(at + step, 3)]).apply();
-    }
-
-    static String name(SharedPreferences choices) {
-        return ON.equals(choice(choices)) ? "Always" : OFF.equals(choice(choices)) ? "Off" : "Auto (bright photos)";
+    static boolean solid(SharedPreferences choices) {
+        return choices.getBoolean(KEY, true);
     }
 
     /** Nothing up to a brightness of 55 of 255, all of it from 140. */
-    static float of(String choice, float brightness) {
-        return ON.equals(choice) ? 1 : OFF.equals(choice) ? 0 : Math.max(0, Math.min(1, (brightness - 55) / 85));
+    static float of(float brightness) {
+        return Math.max(0, Math.min(1, (brightness - 55) / 85));
     }
 
     /** The mean brightness of the part with the clock and the cards on it: the upper half. */

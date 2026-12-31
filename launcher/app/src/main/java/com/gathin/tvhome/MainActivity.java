@@ -3402,8 +3402,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         btnDayNight.setOnLongClickListener(v -> {
             DayNight.fill(choices, pictures);
-            new RemoteMenu(this, "Day and Night")
-                    .row("Change by itself", () -> DayNight.on(choices) ? "On" : "Off", null,
+            RemoteMenu menu = new RemoteMenu(this, "Day and Night");
+            menu.row("Sleep timer", () -> SleepTimer.at(this) == 0 ? "Off" : "Off at " + SleepTimer.clock(SleepTimer.at(this)), () -> {
+                menu.dismiss();
+                root.postDelayed(this::showSleep, 80);
+            }, null);
+            menu.row("Change by itself", () -> DayNight.on(choices) ? "On" : "Off", null,
                             step -> DayNight.clear(choices.edit()).putBoolean(DayNight.ON, !DayNight.on(choices)).apply())
                     .row("Day starts", () -> DayNight.time(DayNight.from(choices, true)), null, step -> DayNight.move(choices, true, step))
                     .row("Night starts", () -> DayNight.time(DayNight.from(choices, false)), null, step -> DayNight.move(choices, false, step))
@@ -3422,6 +3426,32 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         bar.addView(line, bar.indexOfChild(btnDayNight) + (rtl ? 0 : 1), thin);
         topAppButtons.add(btnDayNight);
         showDayNight();
+    }
+
+    private void showSleep() {
+        long at = SleepTimer.at(this);
+        RemoteMenu menu = new RemoteMenu(this, at == 0 ? "Turn the TV off in" : "TV turns off at " + SleepTimer.clock(at));
+        if (at != 0) menu.row("Stop the timer", () -> {
+            SleepTimer.stop(this);
+            Toast.makeText(this, "Timer stopped", Toast.LENGTH_SHORT).show();
+        });
+        for (int minutes : SleepTimer.MINUTES) menu.row(minutes + " minutes", () -> startSleep(minutes));
+        menu.open();
+    }
+
+    private void startSleep(int minutes) {
+        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        if (!choices.getBoolean(SleepTimer.ALLOWED, false)) {
+            root.postDelayed(() -> new RemoteMenu(this, "To turn the TV off, the launcher needs Android\u2019s Accessibility permission. It has it only while a timer runs.")
+                    .row("Allow", () -> {
+                        choices.edit().putBoolean(SleepTimer.ALLOWED, true).apply();
+                        startSleep(minutes);
+                    }).row("Not Now", () -> { }).open(), 80);
+            return;
+        }
+        boolean started = SleepTimer.start(this, minutes);
+        handler.postDelayed(() -> Toast.makeText(this, started && SleepTimer.isRunning() ? "TV turns off at " + SleepTimer.clock(SleepTimer.at(this))
+                : "The TV didn\u2019t allow the timer", Toast.LENGTH_LONG).show(), 1500);
     }
 
     /** All top buttons in one glass capsule; a focused one is a white circle in it. */

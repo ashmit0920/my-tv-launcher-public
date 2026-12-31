@@ -1973,16 +1973,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return true;
     }
 
-    /** Edit dock (Settings menu): focus goes to the first dock place, which OK then chooses. */
-    private void startDockEdit() {
-        if (reordering) endReorder();
-        if (!beginReorder()) return;
-        dockEditing = true;
-        dockEditSlot = -1;
-        focusTile(0);
-        Toast.makeText(this, R.string.dock_edit_hint, Toast.LENGTH_LONG).show();
-    }
-
     /**
      * Keys in edit-dock mode. First OK on a dock tile chooses that place (the other dock tiles dim) and focus moves
      * to the grid; then OK on any tile swaps that app into the place, saves the order and ends the mode. Back goes
@@ -3307,8 +3297,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override public void onFooterButton(int id) {
         if (id == R.id.btnFooterSettings) {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
-        } else if (id == R.id.btnFooterDock) {
-            startDockEdit();
         } else if (id == R.id.btnFooterWallpaper) {
             showWallpapers();
         }
@@ -4581,7 +4569,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.app_library, this::onLibraryRequested);
         if (moduleCards) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
-        if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
         // Both open the TV maker's Daily Manage app, the place to free either of them.
         long[] memory = memUsedOfTotalMb();

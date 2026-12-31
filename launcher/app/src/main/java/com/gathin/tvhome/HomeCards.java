@@ -47,7 +47,7 @@ final class HomeCards extends ViewGroup {
     /** The cards are drawn for that height and shown this much smaller, words and all. */
     static final float SCALE = 1f;
     /** One card's width in dp, and the space that leaves between the three. */
-    static final int CARD = 240, GAP = (WIDTH - 3 * CARD) / 2;
+    static final int CARD = 264, GAP = (WIDTH - 3 * CARD) / 2;
     /** A holiday's drawing: the card it was made for, and how much smaller it is shown. */
     private static final float ART_WIDTH = 304, ART = 0.8f;
     private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;

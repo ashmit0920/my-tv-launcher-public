@@ -1,10 +1,8 @@
 package com.gathin.tvhome;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -12,12 +10,13 @@ import java.time.LocalDate;
 
 public class HolidayArtTest {
     @Test public void eachItsOwn() {
-        assertEquals("\uD83E\uDE94", HolidayArt.of("Diwali").emoji[0]);
-        assertTrue(HolidayArt.of("Holi").powder);
-        assertFalse(HolidayArt.of("Holika Dahan").powder);
-        assertFalse(HolidayArt.of("Bank holiday").powder);
-        assertEquals("\uD83C\uDF84", HolidayArt.of("Christmas").emoji[0]);
-        assertEquals("\uD83C\uDFF9", HolidayArt.of("Ram Navami").emoji[0]);
+        assertEquals(HolidayArt.Motif.LAMP, HolidayArt.of("Diwali").motif);
+        assertEquals(HolidayArt.Motif.COLOURS, HolidayArt.of("Holi").motif);
+        assertEquals(HolidayArt.Motif.FLAME, HolidayArt.of("Holika Dahan").motif);
+        assertEquals(HolidayArt.Motif.RANGOLI, HolidayArt.of("Bank holiday").motif);
+        assertEquals(HolidayArt.Motif.SNOW, HolidayArt.of("Christmas").motif);
+        assertEquals(HolidayArt.Motif.BOW, HolidayArt.of("Ram Navami").motif);
+        assertEquals(HolidayArt.Motif.FIREWORK, HolidayArt.of("New Year's Day").motif);
     }
 
     @Test public void noPartyOnDaysOfMourning() {

@@ -1,62 +1,243 @@
 package com.gathin.tvhome;
 
-/** What each holiday's card wears: lamps at Diwali, colours at Holi. Days of mourning wear nothing. */
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+
+import java.util.Locale;
+import java.util.Random;
+
+/**
+ * What each holiday's card wears: one drawing in thin lines, a lamp at Diwali or clouds of colour at Holi, and a little
+ * gold dust. Quiet the day before, clearer on the day. Days of mourning wear nothing.
+ */
 final class HolidayArt {
+    enum Motif { FIREWORK, LAMP, COLOURS, SNOW, WHEEL, MOON, KITE, LOTUS, FLAME, HEART, BOW, RANGOLI }
+
     /** The day before, and the day itself, as parts of everything there is. */
-    static final float BEFORE = 0.4f, DAY = 0.8f;
-    private static final int GOLD = 0xFFFFC94A, RED = 0xFFFF5A5A, GREEN = 0xFF4CD07D, WHITE = 0xFFFFFFFF, PINK = 0xFFFF6FB5, BLUE = 0xFF5DB8FF,
-            VIOLET = 0xFFB57BFF, SAFFRON = 0xFFFF9933, INDIA_GREEN = 0xFF2FB24C;
+    static final float BEFORE = 0.3f, DAY = 0.6f;
+    private static final int GOLD = 0xFFFFD98A, WHITE = 0xFFFFFFFF, PINK = 0xFFFF8FC4, BLUE = 0xFF9CCBFF, VIOLET = 0xFFC9A6FF, SAFFRON = 0xFFFFB066, GREEN = 0xFF7FDCA4,
+            RED = 0xFFFF8A80;
 
-    /** Emoji, the most important first, and the confetti's colours. */
-    final String[] emoji;
-    final int[] colors;
-    /** Holi: clouds of colour instead of paper. */
-    final boolean powder;
+    final Motif motif;
+    /** The lines' colour, and the card's glass. */
+    final int color;
 
-    private HolidayArt(boolean powder, int[] colors, String... emoji) {
-        this.emoji = emoji;
-        this.colors = colors;
-        this.powder = powder;
-    }
-
-    private static HolidayArt art(int[] colors, String... emoji) {
-        return new HolidayArt(false, colors, emoji);
-    }
-
-    /** The card's glass: the first of the colours that is one. */
-    int color() {
-        for (int color : colors) if (color != WHITE) return color;
-        return GOLD;
+    private HolidayArt(Motif motif, int color) {
+        this.motif = motif;
+        this.color = color;
     }
 
     /** For a holiday of this name; null for one that is not celebrated. */
     static HolidayArt of(String name) {
-        String n = name.toLowerCase(java.util.Locale.ROOT);
+        String n = name.toLowerCase(Locale.ROOT);
         if (has(n, "muharram", "good friday", "martyrdom")) return null;
-        if (has(n, "holika", "lohri")) return art(new int[] {GOLD, SAFFRON, RED}, "\uD83D\uDD25", "\u2728", "\uD83C\uDF3E");                               // fire, sparkles, grain
-        if (n.contains("holi") && !n.contains("holiday")) return new HolidayArt(true, new int[] {PINK, GOLD, GREEN, BLUE, VIOLET, SAFFRON}, "\uD83C\uDFA8", "\uD83D\uDCA6", "\uD83C\uDF08");   // paint, water, rainbow
-        if (has(n, "diwali", "dhanteras", "govardhan")) return art(new int[] {GOLD, SAFFRON, 0xFFFFE9A8, PINK}, "\uD83E\uDE94", "\u2728", "\uD83E\uDE94", "\uD83C\uDF1F"); // lamps, sparkles, star
-        if (n.contains("christmas")) return art(new int[] {RED, GREEN, WHITE, GOLD}, "\uD83C\uDF84", "\uD83C\uDF85", "\u2744\uFE0F", "\uD83C\uDF81", "\uD83D\uDD14");      // tree, Santa, snow, present, bell
-        if (n.contains("new year")) return art(new int[] {GOLD, PINK, BLUE, WHITE, VIOLET}, "\uD83C\uDF89", "\uD83E\uDD42", "\uD83C\uDF8A", "\uD83E\uDD73", "\u2728"); // popper, glasses, confetti ball, party face
-        if (has(n, "republic", "independence")) return art(new int[] {SAFFRON, WHITE, INDIA_GREEN}, "\uD83C\uDDEE\uD83C\uDDF3", "\uD83E\uDE81", "\uD83C\uDF96\uFE0F");     // flag, kite, medal
-        if (has(n, "makar", "pongal")) return art(new int[] {GOLD, SAFFRON, GREEN, BLUE}, "\uD83E\uDE81", "\u2600\uFE0F", "\uD83C\uDF3E");                      // kite, sun, grain
-        if (has(n, "eid", "milad", "bakrid")) return art(new int[] {GREEN, GOLD, WHITE}, "\uD83C\uDF19", "\u2B50", "\uD83D\uDD4C");                              // moon, star, mosque
-        if (has(n, "raksha", "bhai")) return art(new int[] {RED, GOLD, PINK}, "\uD83C\uDF80", "\uD83C\uDF6C", "\uD83D\uDC9B");                                    // ribbon, sweet, heart
-        if (n.contains("janmashtami")) return art(new int[] {BLUE, GREEN, GOLD}, "\uD83E\uDD9A", "\uD83C\uDFFA", "\uD83E\uDEB7");                               // peacock, pot, lotus
-        if (n.contains("ganesh")) return art(new int[] {SAFFRON, RED, GOLD}, "\uD83D\uDC18", "\uD83C\uDF3A", "\uD83E\uDD65");                                   // elephant, hibiscus, coconut
-        if (has(n, "dussehra", "ram ", "rama", "hanuman")) return art(new int[] {SAFFRON, GOLD, RED}, "\uD83C\uDFF9", "\uD83D\uDD25", "\uD83C\uDF3C");            // bow, fire, marigold
-        if (has(n, "navratri", "navami", "ashtami", "durga")) return art(new int[] {RED, PINK, GOLD, GREEN}, "\uD83C\uDF3A", "\uD83E\uDE94", "\uD83E\uDD41");    // hibiscus, lamp, drum
-        if (has(n, "chhath", "karwa")) return art(new int[] {SAFFRON, GOLD, RED}, "\u2600\uFE0F", "\uD83C\uDF15", "\uD83E\uDE94");                              // sun, moon, lamp
-        if (has(n, "shivaratri")) return art(new int[] {BLUE, WHITE, VIOLET}, "\uD83D\uDD31", "\uD83C\uDF19", "\uD83E\uDEB7");                                  // trident, moon, lotus
-        if (has(n, "buddha", "mahavir", "gandhi", "guru", "valmiki", "ambedkar")) return art(new int[] {WHITE, GOLD, SAFFRON}, "\uD83E\uDEB7", "\uD83D\uDD4A\uFE0F", "\u2728"); // lotus, dove
-        if (n.contains("easter")) return art(new int[] {PINK, GOLD, GREEN, BLUE}, "\uD83D\uDC23", "\uD83C\uDF37", "\uD83E\uDD5A");                              // chick, tulip, egg
-        if (has(n, "valentine", "rose day", "propose", "promise", "hug day", "kiss day")) return art(new int[] {RED, PINK, WHITE}, "\u2764\uFE0F", "\uD83C\uDF39", "\uD83D\uDC95");
-        if (has(n, "onam", "ugadi", "baisakhi", "panchami", "tritiya", "purnima")) return art(new int[] {GOLD, SAFFRON, GREEN}, "\uD83C\uDF3C", "\uD83C\uDF3E", "\u2728");   // flowers
-        return art(new int[] {GOLD, PINK, BLUE, GREEN}, "\uD83C\uDF89", "\u2728", "\uD83C\uDF88");
+        if (has(n, "holika", "lohri")) return new HolidayArt(Motif.FLAME, SAFFRON);
+        if (n.contains("holi") && !n.contains("holiday")) return new HolidayArt(Motif.COLOURS, PINK);
+        if (has(n, "diwali", "dhanteras", "govardhan")) return new HolidayArt(Motif.LAMP, GOLD);
+        if (n.contains("christmas")) return new HolidayArt(Motif.SNOW, BLUE);
+        if (n.contains("new year")) return new HolidayArt(Motif.FIREWORK, GOLD);
+        if (has(n, "republic", "independence")) return new HolidayArt(Motif.WHEEL, BLUE);
+        if (has(n, "makar", "pongal")) return new HolidayArt(Motif.KITE, SAFFRON);
+        if (has(n, "eid", "milad", "bakrid", "karwa")) return new HolidayArt(Motif.MOON, GREEN);
+        if (has(n, "dussehra", "ram ", "rama", "hanuman")) return new HolidayArt(Motif.BOW, SAFFRON);
+        if (has(n, "valentine", "rose day", "propose", "promise", "hug day", "kiss day", "raksha", "bhai")) return new HolidayArt(Motif.HEART, RED);
+        if (has(n, "buddha", "mahavir", "gandhi", "guru", "valmiki", "ambedkar", "shivaratri", "janmashtami", "panchami")) return new HolidayArt(Motif.LOTUS, VIOLET);
+        return new HolidayArt(Motif.RANGOLI, GOLD);
     }
 
     private static boolean has(String name, String... parts) {
         for (String part : parts) if (name.contains(part)) return true;
         return false;
+    }
+
+    /** On the card's right side, on a card this large. */
+    void draw(Canvas canvas, float width, float height, float part) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float x = width - 62, y = height / 2 - 3;
+        int save = canvas.save();
+        Path card = new Path();
+        card.addRoundRect(0, 0, width, height, HomeCards.ROUND, HomeCards.ROUND, Path.Direction.CW);
+        canvas.clipPath(card);
+        glow(canvas, paint, x, y, 92, color, 0.45f * part);
+        if (motif == Motif.COLOURS) {
+            int[] colors = {PINK, GOLD, GREEN, BLUE, VIOLET, SAFFRON};
+            float[][] clouds = {{-30, -34, 46}, {18, -22, 40}, {-4, 8, 50}, {34, 26, 42}, {-46, 30, 38}, {8, 46, 40}};
+            for (int i = 0; i < clouds.length; i++) glow(canvas, paint, x + clouds[i][0], y + clouds[i][1], clouds[i][2], colors[i], 1.1f * part);
+        }
+        dust(canvas, paint, width, height, part);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStrokeWidth(1.3f);
+        paint.setColor(clear(GlassView.lift(color, 0.25f), Math.min(1, 1.5f * part)));
+        canvas.translate(x, y);
+        lines(canvas, paint);
+        canvas.restoreToCount(save);
+    }
+
+    /** Fine specks, most of them near the drawing. */
+    private void dust(Canvas canvas, Paint paint, float width, float height, float part) {
+        Random random = new Random(7);
+        for (int i = 0; i < Math.round(70 * part); i++) {
+            float far = random.nextFloat(), x = width - 6 - far * far * width * 0.52f, y = 8 + random.nextFloat() * (height - 16), size = 0.5f + random.nextFloat() * 0.9f;
+            paint.setColor(clear(i % 3 == 0 ? WHITE : GlassView.lift(color, 0.3f), 0.35f + random.nextFloat() * 0.5f));
+            canvas.drawCircle(x, y, size, paint);
+        }
+    }
+
+    private void lines(Canvas canvas, Paint paint) {
+        Path path = new Path();
+        switch (motif) {
+            case FIREWORK:
+                burst(canvas, paint, 2, 4, 42, 20);
+                burst(canvas, paint, -44, -30, 17, 12);
+                burst(canvas, paint, 36, -46, 13, 10);
+                break;
+            case LAMP:
+                path.moveTo(-36, 14);                            // the bowl
+                path.cubicTo(-30, 42, 30, 42, 40, 10);
+                path.cubicTo(24, 20, -18, 22, -36, 14);
+                path.moveTo(-14, 37);
+                path.lineTo(14, 37);
+                flame(path, 4, 12, 40);
+                flame(path, 4, 9, 20);
+                canvas.drawPath(path, paint);
+                break;
+            case FLAME:
+                flame(path, 0, 38, 82);
+                flame(path, 0, 36, 52);
+                flame(path, 0, 34, 26);
+                canvas.drawPath(path, paint);
+                break;
+            case SNOW:
+                for (int i = 0; i < 6; i++) {
+                    canvas.save();
+                    canvas.rotate(i * 60);
+                    canvas.drawLine(0, 0, 0, -42, paint);
+                    for (int at : new int[] {14, 25, 34}) {
+                        float arm = at == 25 ? 12 : 8;
+                        canvas.drawLine(0, -at, arm * 0.8f, -at - arm * 0.6f, paint);
+                        canvas.drawLine(0, -at, -arm * 0.8f, -at - arm * 0.6f, paint);
+                    }
+                    canvas.restore();
+                }
+                break;
+            case WHEEL:
+                canvas.drawCircle(0, 0, 40, paint);
+                canvas.drawCircle(0, 0, 6, paint);
+                for (int i = 0; i < 24; i++) spoke(canvas, paint, 0, 0, 6, 40, i * 15);
+                break;
+            case MOON:
+                Path cut = new Path();
+                path.addCircle(-4, 0, 38, Path.Direction.CW);
+                cut.addCircle(13, -7, 31, Path.Direction.CW);
+                path.op(cut, Path.Op.DIFFERENCE);
+                star(path, 20, -8, 10);
+                canvas.drawPath(path, paint);
+                break;
+            case KITE:
+                canvas.rotate(24);
+                path.moveTo(0, -44);
+                path.lineTo(30, -8);
+                path.lineTo(0, 28);
+                path.lineTo(-30, -8);
+                path.close();
+                path.moveTo(0, -44);
+                path.lineTo(0, 28);
+                path.moveTo(-30, -8);
+                path.quadTo(0, -26, 30, -8);
+                path.moveTo(0, 28);
+                path.cubicTo(-14, 38, 12, 46, -4, 60);
+                canvas.drawPath(path, paint);
+                break;
+            case LOTUS:
+                for (int turn : new int[] {-78, -52, -26, 0, 26, 52, 78}) petal(canvas, paint, 0, 28, 56 - Math.abs(turn) * 0.12f, 12, turn);
+                break;
+            case HEART:
+                heart(path, 1);
+                heart(path, 0.62f);
+                canvas.drawPath(path, paint);
+                break;
+            case BOW:
+                path.moveTo(-8, -46);
+                path.cubicTo(38, -26, 38, 26, -8, 46);
+                path.lineTo(-24, 0);
+                path.close();
+                path.moveTo(-24, 0);
+                path.lineTo(46, 0);
+                path.moveTo(38, -6);
+                path.lineTo(46, 0);
+                path.lineTo(38, 6);
+                canvas.drawPath(path, paint);
+                break;
+            case RANGOLI:
+                for (int i = 0; i < 12; i++) petal(canvas, paint, 0, 0, 42, 8, i * 30);
+                for (int i = 0; i < 12; i++) petal(canvas, paint, 0, 0, 24, 5, i * 30 + 15);
+                canvas.drawCircle(0, 0, 5, paint);
+                break;
+            default:   // Holi is all colour
+        }
+    }
+
+    private static void burst(Canvas canvas, Paint paint, float x, float y, float size, int rays) {
+        for (int i = 0; i < rays; i++) {
+            float turn = i * 360f / rays, long1 = i % 2 == 0 ? size : size * 0.72f;
+            spoke(canvas, paint, x, y, size * 0.3f, long1, turn);
+            double a = Math.toRadians(turn);
+            canvas.drawPoint(x + (float) Math.cos(a) * (long1 + 4), y + (float) Math.sin(a) * (long1 + 4), paint);
+        }
+    }
+
+    private static void spoke(Canvas canvas, Paint paint, float x, float y, float from, float to, float turn) {
+        double a = Math.toRadians(turn);
+        float c = (float) Math.cos(a), s = (float) Math.sin(a);
+        canvas.drawLine(x + c * from, y + s * from, x + c * to, y + s * to, paint);
+    }
+
+    private static void petal(Canvas canvas, Paint paint, float x, float y, float size, float wide, float turn) {
+        Path path = new Path();
+        path.moveTo(x, y);
+        path.quadTo(x - wide * 1.6f, y - size * 0.55f, x, y - size);
+        path.quadTo(x + wide * 1.6f, y - size * 0.55f, x, y);
+        canvas.save();
+        canvas.rotate(turn, x, y);
+        canvas.drawPath(path, paint);
+        canvas.restore();
+    }
+
+    /** Standing on this point. */
+    private static void flame(Path path, float x, float bottom, float size) {
+        path.moveTo(x, bottom);
+        path.cubicTo(x - size * 0.42f, bottom - size * 0.18f, x - size * 0.22f, bottom - size * 0.6f, x + size * 0.04f, bottom - size);
+        path.cubicTo(x + size * 0.1f, bottom - size * 0.66f, x + size * 0.44f, bottom - size * 0.3f, x, bottom);
+    }
+
+    private static void heart(Path path, float size) {
+        path.moveTo(0, 36 * size);
+        path.cubicTo(-62 * size, -4 * size, -34 * size, -46 * size, 0, -18 * size);
+        path.cubicTo(34 * size, -46 * size, 62 * size, -4 * size, 0, 36 * size);
+    }
+
+    private static void star(Path path, float x, float y, float size) {
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI * i / 5 - Math.PI / 2;
+            float r = i % 2 == 0 ? size : size * 0.42f, px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
+            if (i == 0) path.moveTo(px, py);
+            else path.lineTo(px, py);
+        }
+        path.close();
+    }
+
+    private static void glow(Canvas canvas, Paint paint, float x, float y, float size, int color, float strength) {
+        paint.setShader(new RadialGradient(x, y, size, clear(color, Math.min(1, strength)), clear(color, 0), Shader.TileMode.CLAMP));
+        canvas.drawCircle(x, y, size, paint);
+        paint.setShader(null);
+    }
+
+    private static int clear(int color, float part) {
+        return Math.round(255 * part) << 24 | color & 0xFFFFFF;
     }
 }

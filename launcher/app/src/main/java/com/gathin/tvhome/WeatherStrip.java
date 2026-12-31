@@ -210,15 +210,12 @@ final class WeatherStrip extends View {
         paint.setColor(0x33FFFFFF);
         canvas.drawRect(small + 6, 24, small + 7, HomeCards.HEIGHT - 24, paint);
         text(canvas, weather.line(now, zone), left, 33, 15, medium, WHITE);
-        float dustEnd = right;
         if (Instant.ofEpochMilli(now).atZone(zone).getHour() >= 17 && weather.at(now + 24 * Weather.HOUR) >= 0) {
             int[] tomorrow = weather.range(now + 24 * Weather.HOUR, zone);
             paint.setTextAlign(Paint.Align.RIGHT);
             String words = "Tomorrow  " + tomorrow[1] + "° / " + tomorrow[0] + "°";
             text(canvas, words, right, 33, 14, regular, 0xD9FFFFFF);
-            dustEnd -= paint.measureText(words) + 24;
         }
-        drawDust(canvas, now, dustEnd);
         paint.setTextAlign(Paint.Align.CENTER);
         long mark = Weather.nextMark(now, zone);
         float from = left + 18, step = (right - 22 - from) / (MARKS - 1);
@@ -252,22 +249,18 @@ final class WeatherStrip extends View {
         }
     }
 
-    /** This hour's PM10 and PM2.5, each with the colour of its own scale, ending at this place. */
-    private void drawDust(Canvas canvas, long now, float end) {
-        if (air == null) return;
-        int[] dust = air.dust(now);
-        paint.setTextAlign(Paint.Align.LEFT);
-        for (int i = 1; i >= 0; i--) {
-            if (dust[i] < 0) continue;
-            String words = (i == 0 ? "PM2.5  " : "PM10  ") + dust[i];
-            paint.setTypeface(regular);
-            paint.setTextSize(13);
-            float from = end - paint.measureText(words);
-            text(canvas, words, from, 33, 13, regular, 0xD9FFFFFF);
-            paint.setColor(Air.dustColor(dust[i], i == 0));
-            canvas.drawCircle(from - 9, 28.5f, 3.5f, paint);
-            end = from - 28;
-        }
+    /** A small dark capsule with a coloured dot; gives its width. */
+    private float capsule(Canvas canvas, String words, float left, float top, int color, boolean fromRight) {
+        paint.setTypeface(medium);
+        paint.setTextSize(11);
+        float width = paint.measureText(words) + 27;
+        if (fromRight) left -= width;
+        paint.setColor(0x73000000);
+        canvas.drawRoundRect(left, top, left + width, top + 19, 9.5f, 9.5f, paint);
+        paint.setColor(color);
+        canvas.drawCircle(left + 10.5f, top + 9.5f, 3.3f, paint);
+        text(canvas, words, left + 18, top + 13.4f, 11, medium, WHITE);
+        return width;
     }
 
     private void drawStrip(Canvas canvas, float width, long now, int hour, ZoneId zone) {
@@ -300,27 +293,30 @@ final class WeatherStrip extends View {
 
     private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
         float room = width - 32;
-        fit(canvas, city, 16, 30, 13, medium, GlassView.lift(HomeCards.BLUE, 0.6f), room - 50);
+        fit(canvas, city, 16, 30, 13, medium, GlassView.lift(HomeCards.BLUE, 0.6f), room - (air == null ? 0 : 130));
         text(canvas, weather.degrees(now) + "°", 14, 82, 52, thin, WHITE);
-        icon(canvas, hour, width - 66, 20, 50);
-        fit(canvas, Weather.words(weather.code[hour], weather.day[hour]) + ", feels " + weather.feels(now) + "°", 16, 102, 13, medium, WHITE, room);
+        icon(canvas, hour, width - 70, air == null ? 30 : 42, 52);
+        fit(canvas, Weather.words(weather.code[hour], weather.day[hour]) + ", feels " + weather.feels(now) + "°", 16, 100, 13, medium, WHITE, room);
         int[] range = weather.range(now, zone);
         int index = air == null ? -1 : air.index(now);
         String alert = weather.alert(now, index, zone);
         long clock = System.currentTimeMillis();
         float warning = alert == null ? 0 : Weather.warning(clock);
-        if (warning < 1) text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 16, 119, 12, regular, Math.round(0xBF * (1 - warning)) << 24 | 0xFFFFFF);
+        if (warning < 1) text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 16, 115, 12, regular, Math.round(0xBF * (1 - warning)) << 24 | 0xFFFFFF);
         if (warning > 0) {
             int seen = Math.round(255 * warning) << 24;
             paint.setColor(seen | 0xFFD84D);
-            canvas.drawCircle(20, 114.8f, 3.5f, paint);
-            fit(canvas, alert, 29, 119, 12, medium, seen | 0xFFE07A, room - 13);
+            canvas.drawCircle(20, 110.8f, 3.5f, paint);
+            fit(canvas, alert, 29, 115, 12, medium, seen | 0xFFE07A, room - 13);
         }
         if (alert != null) postInvalidateDelayed(Math.max(16, Weather.steady(clock)));
-        if (index < 0) return;
-        paint.setColor(Air.color(index));
-        canvas.drawCircle(20, 131.8f, 3.5f, paint);
-        fit(canvas, "AQI " + index + " · " + Air.words(index), 29, 136, 12, medium, WHITE, room - 13);
+        if (index >= 0) capsule(canvas, "AQI " + index + " · " + Air.words(index), width - 14, 15, Air.color(index), true);
+        if (air == null) return;
+        int[] dust = air.dust(now);
+        float left = 14;
+        for (int i = 0; i < 2; i++) {
+            if (dust[i] >= 0) left += capsule(canvas, (i == 0 ? "PM2.5  " : "PM10  ") + dust[i], left, 122, Air.dustColor(dust[i], i == 0), false) + 6;
+        }
     }
 
     /** As text(), a little smaller when it would not fit. */

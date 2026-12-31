@@ -177,6 +177,10 @@ final class RemoteMenu extends Dialog {
         track(dialog);
         dialog.show();
         field.requestFocus();
+        // A question right after another: the first one's keyboard, still going away, takes this one's with it.
+        field.postDelayed(() -> {
+            if (dialog.isShowing()) context.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(field, 0);
+        }, 350);
     }
 
     /** One line, and without the sign that parts the calendar's own files. */

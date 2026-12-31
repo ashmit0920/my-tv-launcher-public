@@ -14,6 +14,8 @@ import java.util.function.IntConsumer;
 /** Holding OK on a day of the calendar: a new birthday, holiday or event there, or one of the owner's own changed or taken away. */
 final class CalendarMenu {
     private static final int LONGEST_TAG = 14;
+    /** Always among the tags. */
+    private static final String REMINDER = "Reminder";
 
     private CalendarMenu() {
     }
@@ -98,10 +100,8 @@ final class CalendarMenu {
         Runnable fresh = () -> RemoteMenu.type(context, "Name of the new tag, such as Anniversary", "",
                 words -> chosen.accept(words.length() > LONGEST_TAG ? words.substring(0, LONGEST_TAG).trim() : words));
         List<String> tags = Events.tags();
-        if (tags.isEmpty()) {
-            fresh.run();
-            return;
-        }
+        tags.remove(REMINDER);
+        tags.add(0, REMINDER);
         RemoteMenu menu = new RemoteMenu(context, "Which tag?");
         for (String tag : tags.subList(0, Math.min(6, tags.size()))) menu.row(tag, () -> chosen.accept(tag));
         menu.row("New Tag", fresh).open();

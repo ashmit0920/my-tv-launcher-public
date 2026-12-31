@@ -330,6 +330,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             handler.post(() -> {
                 if (isDestroyed()) return;
+                if (homeCards != null) homeCards.setTonight(Tonight.choose(rows.started));
                 continueRow.show(rows.started, continueFont);
                 suggestedRow.show(rows.suggested, continueFont);
             });
@@ -613,6 +614,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
         GlassTint.amount = 0;
+        Tonight.from = Tonight.from(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE));
         GlassTint.solid = GlassTint.solid(getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE));
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         wallpaperPlayer.onTint = this::tintGlass;

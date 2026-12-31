@@ -96,7 +96,10 @@ final class HomeCards extends ViewGroup {
         card.setClickable(true);
         card.setOnFocusChangeListener((v, focused) -> {
             v.invalidate();   // lit, or no longer
-            if (v == roulette) roulette.words.invalidate();
+            if (v == roulette) {
+                if (!focused) roulette.rest();
+                roulette.words.invalidate();
+            }
             if (focused) {
                 if (v != weather && opened) setOpened(false);
                 else listener.onCardFocused(v, ROUND * SCALE * density, colorOf(v));
@@ -228,8 +231,15 @@ final class HomeCards extends ViewGroup {
         return (GlassTint.solid ? 0xD0 : GlassTint.between(0xB3, 0xE6)) << 24 | 0xFFFFFF;
     }
 
+    /** What was left half watched, or null. */
+    void setTonight(WatchNextItem item) {
+        roulette.tonight = item;
+        roulette.evening();
+    }
+
     void tick() {
         holiday.invalidate();
+        roulette.evening();
     }
 
     void stop() {
@@ -388,7 +398,10 @@ final class HomeCards extends ViewGroup {
             this.shade = shade;
             setContentDescription("Surprise me");
             setOnClickListener(v -> {
-                if (turn < 0) start();
+                if (turn >= 0) return;
+                Intent play = evening == null ? null : ContinueRow.intent(getContext(), evening);
+                if (play != null) listener.onOpen(play);
+                else start();
             });
             setOnLongClickListener(v -> {
                 if (turn >= 0) return true;
@@ -400,10 +413,54 @@ final class HomeCards extends ViewGroup {
         }
 
         private final View shade;
+        /** For the evening, and the one of them on the card now. */
+        private WatchNextItem tonight, evening;
+
+        /** Puts the evening's title on the card, or takes it off, as the clock says. */
+        private void evening() {
+            WatchNextItem wanted = turn < 0 && picked == null && Tonight.now() ? tonight : null;
+            if (wanted != null && wanted != evening) {
+                shade.setVisibility(VISIBLE);
+                picture.setImageDrawable(null);
+                // Before the first layout there is no size yet.
+                Thumbs.into(picture, wanted.pictureUri, getWidth() > 0 ? getWidth() : 600, getHeight() > 0 ? getHeight() : 300, () -> { });
+                setContentDescription("Tonight: " + wanted.displayTitle());
+            } else if (wanted == null && evening != null && picked == null) {
+                shade.setVisibility(GONE);
+                picture.setImageDrawable(null);
+                setContentDescription("Surprise me");
+            }
+            evening = wanted;
+            words.invalidate();
+        }
+
+        private boolean held;
+
+        /** A held OK is never also a press, however short the hold. */
+        @Override public boolean onKeyDown(int key, android.view.KeyEvent event) {
+            if (key != android.view.KeyEvent.KEYCODE_DPAD_CENTER && key != android.view.KeyEvent.KEYCODE_ENTER) return super.onKeyDown(key, event);
+            if (event.getRepeatCount() == 0) {
+                held = false;
+                return super.onKeyDown(key, event);
+            }
+            if (!held && isPressed() && event.isLongPress()) {
+                held = true;
+                setPressed(false);
+                performLongClick();
+            }
+            return true;
+        }
+
+        /** Left alone, the evening's title comes back after a spin. */
+        private void rest() {
+            if (picked == null || tonight == null || !Tonight.now()) return;
+            picked = null;
+            evening();
+        }
 
         private void start() {
             if (pool.isEmpty()) return;
-            picked = null;
+            picked = evening = null;
             picture.setImageDrawable(null);
             shade.setVisibility(GONE);
             turn = 0;
@@ -440,6 +497,19 @@ final class HomeCards extends ViewGroup {
                 text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);
                 text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFFFB3D8, room);
                 text(canvas, paint, "OK spins again · Hold OK to play", 22, 135, 12, regular, dim(), room);
+                return;
+            }
+            if (evening != null) {
+                String top = "Tonight \u00B7 " + evening.applicationLabel;
+                paint.setTypeface(medium);
+                paint.setTextSize(12);
+                paint.setColor(0x99000000);
+                canvas.drawRoundRect(18, 17, 18 + paint.measureText(top) + 24, 39, 11, 11, paint);
+                text(canvas, paint, top, 30, 32.3f, 12, medium, WHITE, room);
+                java.time.LocalTime now = java.time.LocalTime.now();
+                text(canvas, paint, evening.displayTitle(), 22, 100, 18, medium, WHITE, room);
+                text(canvas, paint, Tonight.words(Tonight.left(evening), now.getHour() * 60 + now.getMinute()), 22, 117, 13, medium, 0xFFFFB3D8, room);
+                text(canvas, paint, "OK plays \u00B7 Hold OK for Surprise Me", 22, 135, 12, regular, dim(), room);
                 return;
             }
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK, Roulette.this.isFocused());

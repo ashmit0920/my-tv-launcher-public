@@ -54,10 +54,13 @@ final class DayNight {
         return until != 0 && System.currentTimeMillis() >= until ? null : choices.getString(HAND, null);
     }
 
-    /** What the button shows: as turned by hand, else by the clock. */
+    /** What the button shows: as turned by hand, by the clock when that changes them, else as the picture in use. */
     static boolean isNight(SharedPreferences choices) {
         String hand = byHand(choices);
-        return hand != null ? "night".equals(hand) : !isDay(minute(), from(choices, true), from(choices, false));
+        if (hand != null) return "night".equals(hand);
+        String now = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
+        if (!on(choices) && now != null) return dark(now);
+        return !isDay(minute(), from(choices, true), from(choices, false));
     }
 
     /** The other one now. When they also change by themselves, only until the next change. */
@@ -75,7 +78,7 @@ final class DayNight {
 
     /** Another choice was made: what was turned by hand counts no more. */
     static SharedPreferences.Editor clear(SharedPreferences.Editor edit) {
-        return edit.remove(HAND).remove(HAND_UNTIL);
+        return edit.remove(HAND).remove(HAND_UNTIL).remove(SIDE);
     }
 
     /** The first time: the picture in use, and one of the other kind. */

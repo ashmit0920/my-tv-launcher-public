@@ -3424,6 +3424,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     if (picture != null) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, picture.getName()).apply();
                         wallpaperPlayer.settle(picture);
+                        showDayNight();
                     } else {
                         DayNight.clear(choices.edit()).remove(Config.WALLPAPER_CHOICE_KEY).putBoolean(DayNight.ON, false).commit();
                     }

@@ -1071,6 +1071,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         addDayNight();
+        oneCapsule();
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
@@ -3345,7 +3346,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
-    /** Sun or moon, first and a little apart from the others: OK turns to the other picture, holding it opens the times. */
+    /** Sun or moon, first and with a line after it: OK turns to the other picture, holding it opens the times. */
     private TextView btnDayNight;
 
     private void addDayNight() {
@@ -3377,11 +3378,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return true;
         });
         boolean rtl = getResources().getBoolean(R.bool.rtl_menu_bar);
-        ViewGroup.MarginLayoutParams place = (ViewGroup.MarginLayoutParams) btnDayNight.getLayoutParams();
-        place.setMarginEnd(place.getMarginEnd() + Math.round(10 * density));   // twice the usual gap
         bar.addView(btnDayNight, bar.indexOfChild(btnInputs) + (rtl ? 1 : 0));
+        View line = new View(this);
+        line.setBackgroundColor(0x66FFFFFF);
+        LinearLayout.LayoutParams thin = new LinearLayout.LayoutParams(Math.max(1, Math.round(density)), Math.round(20 * density));
+        thin.gravity = Gravity.CENTER_VERTICAL;
+        thin.setMarginStart(Math.round(5 * density));
+        thin.setMarginEnd(Math.round(3 * density));
+        bar.addView(line, bar.indexOfChild(btnDayNight) + (rtl ? 0 : 1), thin);
         topAppButtons.add(btnDayNight);
         showDayNight();
+    }
+
+    /** All top buttons in one glass capsule; a focused one is a white circle in it. */
+    private void oneCapsule() {
+        ViewGroup bar = findViewById(R.id.topButtons);
+        int edge = Math.round(3 * density), gap = Math.round(2 * density);
+        bar.setPadding(edge, edge, edge, edge);
+        bar.setBackgroundResource(R.drawable.top_bar_bg);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            if (!(bar.getChildAt(i) instanceof TextView)) continue;
+            bar.getChildAt(i).setBackgroundResource(R.drawable.pill_in_bar);
+            ViewGroup.MarginLayoutParams place = (ViewGroup.MarginLayoutParams) bar.getChildAt(i).getLayoutParams();
+            place.setMarginStart(bar.getChildAt(i) == btnDayNight ? 0 : gap);
+            place.setMarginEnd(0);
+        }
     }
 
     private void showDayNight() {
@@ -3462,9 +3483,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** The glass everywhere on Home as dark as the wallpaper needs it. */
     private void tintGlass() {
         ViewGroup bar = findViewById(R.id.topButtons);
-        for (int i = 0; bar != null && i < bar.getChildCount(); i++) {
-            if (bar.getChildAt(i) instanceof TextView) bar.getChildAt(i).setBackgroundResource(GlassTint.amount > 0.35f ? R.drawable.pill_bg_strong : R.drawable.pill_bg);
-        }
+        if (bar != null) bar.setBackgroundResource(GlassTint.amount > 0.35f ? R.drawable.top_bar_bg_strong : R.drawable.top_bar_bg);
         if (homeCards != null) homeCards.redraw();
         grid.invalidate();
     }

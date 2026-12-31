@@ -3198,7 +3198,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /**
      * The TV's "Remotes and accessories" page. Settings only opens it for apps holding WRITE_SECURE_SETTINGS
-     * (pm grant over ADB); without it, or on another firmware, the Bluetooth app opens instead.
+     * (pm grant over ADB); without it, or on another firmware, the pairing page opens instead.
      */
     private void openAccessories(Intent fallback) {
         try {
@@ -3206,7 +3206,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     .setPackage("com.android.tv.settings")
                     .putExtra("slice_uri", "content://com.android.tv.settings.accessories.sliceprovider/general"));
         } catch (ActivityNotFoundException | SecurityException e) {
-            open(new Intent(fallback));
+            pairAccessory(fallback);
         }
     }
 
@@ -3215,7 +3215,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         try {
             startActivity(new Intent("com.google.android.intent.action.CONNECT_INPUT").setPackage("com.android.tv.settings"));
         } catch (ActivityNotFoundException | SecurityException e) {
-            openAccessories(fallback);
+            open(new Intent(fallback));
         }
     }
 
@@ -3280,9 +3280,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             String inputId = LaunchActions.inputId(launchActions.get(pkg));
             if (inputId != null) button.setOnClickListener(v -> openInput(inputId));
             else if (BLUETOOTH_APP.equals(pkg)) {
-                button.setOnClickListener(v -> openAccessories(target));
+                button.setOnClickListener(v -> open(new Intent(target)));
                 button.setOnLongClickListener(v -> {
-                    pairAccessory(target);
+                    openAccessories(target);
                     return true;
                 });
             }

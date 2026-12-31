@@ -33,6 +33,7 @@ public class DayNightTest {
         org.junit.Assert.assertEquals(1440, DayNight.left(390, 390));
         org.junit.Assert.assertTrue(DayNight.dark("09-midnight-gradient.jpg"));
         org.junit.Assert.assertFalse(DayNight.dark("04-emerald-lake.jpg"));
+        org.junit.Assert.assertTrue(DayNight.dark("10-garibaldi-lake.jpg"));
     }
 
     @Test public void drawsAnotherPictureOfTheSameKind() {

@@ -134,7 +134,7 @@ final class DayNight {
     }
 
     static boolean dark(String file) {
-        return file.matches("(?i).*(night|aurora|moon|star|milky).*");
+        return file.matches("(?i).*(night|aurora|moon|star|milky|garibaldi).*");
     }
 
     static String time(int minutes) {

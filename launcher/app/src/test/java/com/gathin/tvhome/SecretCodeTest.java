@@ -38,7 +38,7 @@ public class SecretCodeTest {
         java.time.LocalDateTime morning = java.time.LocalDateTime.of(2026, 12, 30, 7, 0);
         java.util.Set<String> seen = new java.util.HashSet<>();
         int all = Roast.lines(7).length;
-        assertEquals(122, all);
+        assertEquals(130, all);
         for (int i = 0; i < all; i++) {
             Roast.next();
             assertTrue(seen.add(Roast.line(morning)));

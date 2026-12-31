@@ -138,6 +138,14 @@ final class Roast {
             "Your bed called. I said you moved out.",
     };
     private static final String[] MORNING = {
+            "Good morning, corporate majdoor.",
+            "Standup in 5. You're lying down.",
+            "Login time: 9. Brain login: 11:30.",
+            "Your ID card misses your neck.",
+            "Commute: bed to sofa. Traffic: none.",
+            "Today's target: look busy.",
+            "Unread mails: 247. Read: none.",
+            "Chai first. Then regret.",
             "Up already? Or still up?",
             "The sun is outside. You are not.",
             "Your alarm had higher hopes than this.",
@@ -262,6 +270,18 @@ final class Roast {
             "That's not a glow-up. That's a blanket.",
     };
     private static final String[] AFTERNOON = {
+            "Let's circle back to your nap.",
+            "This meeting could've been a WhatsApp.",
+            "You're on mute. In life too.",
+            "Bandwidth? You have only Wi-Fi.",
+            "Your appraisal: \"meets sofa's expectations\".",
+            "Excel is open. So is Netflix.",
+            "EOD means End Of Dreams.",
+            "Synergy is just a word for more work.",
+            "Teams status: green. You: horizontal.",
+            "HR says we're a family. Ask for a raise.",
+            "Increment 4%. Chai went up 20%.",
+            "The client wants it yesterday. Sleep.",
             "Other people have plans. Imagine that.",
             "The sofa has filed a complaint.",
             "Even your plants moved more today.",
@@ -387,6 +407,12 @@ final class Roast {
             "You put the \"no\" in \"noon\".",
     };
     private static final String[] EVENING = {
+            "Boss at 6:01: \"Got two minutes?\"",
+            "Weekend plan: recover from weekdays.",
+            "Work-life balance? Pick a struggle.",
+            "Your notice period starts in your head.",
+            "Friday mood on every single day.",
+            "Salary credited. EMI: thank you, bye.",
             "Logged out at 6? Bold. HR has noticed.",
             "Salary came. Salary went. Netflix stayed.",
             "Did nothing all day. Now a break?",
@@ -511,6 +537,10 @@ final class Roast {
             "Sit up straight. The TV can see you.",
     };
     private static final String[] NIGHT = {
+            "Tomorrow: same desk, same chai, same you.",
+            "Dreaming in PowerPoint again?",
+            "Sunday night: the original horror film.",
+            "Sleep now. The mails will wait. Sadly.",
             "Standup at 10. You'll be lying down.",
             "\"One more episode,\" said the liar.",
             "Tomorrow's you already hates this.",

@@ -1850,7 +1850,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ViewGroup over = (ViewGroup) glass.getParent();
         over.addView(front, over.indexOfChild(glass) + 1, new FrameLayout.LayoutParams(
                 dockDecoration.buddy.getIntrinsicWidth(), dockDecoration.buddy.getIntrinsicHeight(), Gravity.TOP | Gravity.LEFT));
-        dockDecoration.onBuddy = () -> {
+        Runnable follow = () -> {
             float x = dockDecoration.buddyLeft() - front.getLeft(), y = dockDecoration.buddyTop() - front.getTop();
             for (View v = grid; v != null && v != over; v = (View) v.getParent()) {
                 x += v.getX();
@@ -1860,8 +1860,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             front.setTranslationY(y);
             front.setRotation(dockDecoration.buddyTurn);
         };
+        dockDecoration.onBuddy = follow;
         // Only while the ring reaches him; anywhere else the one in the grid is enough.
         over.getViewTreeObserver().addOnPreDrawListener(() -> {
+            follow.run();   // the grid can slide without being drawn again
             boolean meet = glass.getVisibility() == View.VISIBLE && grid.getVisibility() == View.VISIBLE
                     && glass.getX() < front.getX() + front.getWidth() && glass.getX() + glass.getWidth() > front.getX()
                     && glass.getY() < front.getY() + front.getHeight() && glass.getY() + glass.getHeight() > front.getY();

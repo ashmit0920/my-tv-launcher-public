@@ -1129,11 +1129,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
             }
-            int firstButton = btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
+            int firstButton = btnDayNight != null ? btnDayNight.getId() : btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
             int leftButton = rtlMenuBar ? R.id.btnSettings : firstButton;
             int rightButton = rtlMenuBar ? firstButton : R.id.btnSettings;
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) return v.getId() == leftButton;
-            return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
+            // Past either end it goes round to the other; an arrow held down stops there.
+            boolean left = keyCode == KeyEvent.KEYCODE_DPAD_LEFT, right = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
+            if (left && v.getId() == leftButton || right && v.getId() == rightButton) {
+                if (event.getRepeatCount() == 0) findViewById(left ? rightButton : leftButton).requestFocus();
+                return true;
+            }
+            return false;
         };
         btnInputs.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
@@ -3340,7 +3345,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
-    /** Sun or moon, right after the inputs: OK turns to the other picture, holding it opens the times. */
+    /** Sun or moon, first and a little apart from the others: OK turns to the other picture, holding it opens the times. */
     private TextView btnDayNight;
 
     private void addDayNight() {
@@ -3372,7 +3377,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return true;
         });
         boolean rtl = getResources().getBoolean(R.bool.rtl_menu_bar);
-        bar.addView(btnDayNight, bar.indexOfChild(btnInputs) + (rtl ? 0 : 1));
+        ViewGroup.MarginLayoutParams place = (ViewGroup.MarginLayoutParams) btnDayNight.getLayoutParams();
+        place.setMarginEnd(place.getMarginEnd() + Math.round(10 * density));   // twice the usual gap
+        bar.addView(btnDayNight, bar.indexOfChild(btnInputs) + (rtl ? 1 : 0));
         topAppButtons.add(btnDayNight);
         showDayNight();
     }

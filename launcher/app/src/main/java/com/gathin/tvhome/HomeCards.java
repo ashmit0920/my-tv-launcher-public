@@ -46,8 +46,8 @@ final class HomeCards extends ViewGroup {
     static final int WIDTH = 846, HEIGHT = 150, ROUND = 28;
     /** The cards are drawn for that height and shown this much smaller, words and all. */
     static final float SCALE = 1f;
-    /** One card's width in dp, and the space that leaves between the three. */
-    static final int CARD = 264, GAP = (WIDTH - 3 * CARD) / 2;
+    /** One card's width in dp, how far the outer two stand in from the dock's ends, and the space that leaves between the three. */
+    static final int CARD = 264, EDGE = 10, GAP = (WIDTH - 2 * EDGE - 3 * CARD) / 2;
     /** A holiday's drawing: the card it was made for, and how much smaller it is shown. */
     private static final float ART_WIDTH = 304, ART = 0.8f;
     private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
@@ -197,9 +197,10 @@ final class HomeCards extends ViewGroup {
         int width = getWidth(), height = getHeight(), gap = Math.round(GAP * density), small = Math.round(CARD * density);
         if (width == 0) return;
         int wide = Math.round(small + (width - small) * open);
-        put(weather, 0, wide, height);
-        put(roulette, wide + gap, small, height);
-        put(holiday, wide + 2 * gap + small, small, height);
+        int edge = Math.round(EDGE * density * (1 - open));   // the open weather is as wide as the dock
+        put(weather, edge, wide, height);
+        put(roulette, edge + wide + gap, small, height);
+        put(holiday, edge + wide + 2 * gap + small, small, height);
         // Nothing cuts the cards at the row's end (the birthday's decorations reach out), so they fade out there.
         float shown = Math.min(1f, (1f - open) * 4f);
         roulette.setAlpha(shown);

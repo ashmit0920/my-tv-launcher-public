@@ -3448,6 +3448,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         showDayNight();
         if (wallpaperPlayer == null || wallpaperPlayer.trying()) return;
         SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        File dir = Config.dir(this);
+        if (dir != null) DayNight.turn(choices, WallpaperRotation.images(new File(dir, "wallpapers")));
         String wanted = DayNight.wanted(choices);
         if (wanted == null || wanted.equals(choices.getString(Config.WALLPAPER_CHOICE_KEY, null))) return;
         File picture = new File(new File(Config.dir(this), "wallpapers"), wanted);

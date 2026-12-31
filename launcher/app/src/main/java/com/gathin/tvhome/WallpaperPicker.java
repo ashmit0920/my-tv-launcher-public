@@ -126,8 +126,8 @@ final class WallpaperPicker extends Dialog {
                 .row("Day and night pictures", () -> DayNight.on(choices) ? "On" : "Off", null, step -> setDayNight(!DayNight.on(choices)))
                 .row("Day starts", () -> DayNight.time(DayNight.from(choices, true)), null, step -> DayNight.move(choices, true, step))
                 .row("Night starts", () -> DayNight.time(DayNight.from(choices, false)), null, step -> DayNight.move(choices, false, step))
-                .row("Day picture", () -> caption(choices.getString(DayNight.DAY, null)), null, step -> turn(DayNight.DAY, step))
-                .row("Night picture", () -> caption(choices.getString(DayNight.NIGHT, null)), null, step -> turn(DayNight.NIGHT, step))
+                .row("Day picture", () -> picked(DayNight.DAY), null, step -> turn(DayNight.DAY, step))
+                .row("Night picture", () -> picked(DayNight.NIGHT), null, step -> turn(DayNight.NIGHT, step))
                 .row("Stronger glass", () -> GlassTint.name(choices), null, step -> {
                     GlassTint.turn(choices, step);
                     if (shown != null) preview(shown);
@@ -143,12 +143,16 @@ final class WallpaperPicker extends Dialog {
 
     private void turn(String which, int step) {
         DayNight.fill(choices, pictures);
-        int at = 0;
-        for (int i = 0; i < pictures.size(); i++) if (pictures.get(i).getName().equals(choices.getString(which, null))) at = i;
-        File next = pictures.get(Math.floorMod(at + step, pictures.size()));
-        choices.edit().putString(which, next.getName()).apply();
+        int at = 0;   // Random comes before the first picture
+        for (int i = 0; i < pictures.size(); i++) if (!DayNight.random(choices, which) && pictures.get(i).getName().equals(choices.getString(which, null))) at = i + 1;
+        int next = Math.floorMod(at + step, pictures.size() + 1);
+        DayNight.fix(choices, which, next == 0 ? null : pictures.get(next - 1).getName());
         for (Runnable mark : marks) mark.run();
-        preview(next);
+        if (next > 0) preview(pictures.get(next - 1));
+    }
+
+    private String picked(String which) {
+        return DayNight.random(choices, which) ? "Random" : caption(choices.getString(which, null));
     }
 
     /** Held-down arrows run past the pictures without loading each at full size. */
@@ -170,7 +174,7 @@ final class WallpaperPicker extends Dialog {
     }
 
     private void use(String which, File picture) {
-        choices.edit().putString(which, picture.getName()).apply();
+        DayNight.fix(choices, which, picture.getName());
         for (Runnable mark : marks) mark.run();
     }
 
@@ -225,7 +229,7 @@ final class WallpaperPicker extends Dialog {
             card.addView(badge, corner);
             Runnable mark = () -> {
                 String file = picture.getName();
-                String signs = (file.equals(choices.getString(DayNight.DAY, null)) ? "\u2600\uFE0F" : "") + (file.equals(choices.getString(DayNight.NIGHT, null)) ? "\uD83C\uDF19" : "");
+                String signs = (DayNight.belongs(choices, DayNight.DAY, file) ? "\u2600\uFE0F" : "") + (DayNight.belongs(choices, DayNight.NIGHT, file) ? "\uD83C\uDF19" : "");
                 badge.setText(signs);
                 badge.setVisibility(DayNight.on(choices) && !signs.isEmpty() ? View.VISIBLE : View.GONE);
             };

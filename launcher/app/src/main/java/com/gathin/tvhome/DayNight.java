@@ -10,6 +10,8 @@ final class DayNight {
     static final String ON = "day_night", DAY = "day_wallpaper", NIGHT = "night_wallpaper", DAY_FROM = "day_from", NIGHT_FROM = "night_from";
     /** Turned by hand with the sun and moon button: "day" or "night", and until when (0 for until the next press). */
     private static final String HAND = "day_night_hand", HAND_UNTIL = "day_night_until";
+    /** Which of the two is showing, to see when it turns. */
+    private static final String SIDE = "day_night_side";
     static final int STEP = 15;
 
     private DayNight() {
@@ -85,6 +87,47 @@ final class DayNight {
         String day = now != null && !dark && !now.equals("none") ? now : pictures.get(0).getName();
         choices.edit().putString(DAY, day)
                 .putString(NIGHT, dark ? now : night != null ? night : pictures.get(pictures.size() - 1).getName()).apply();
+    }
+
+    /** Another picture at every change, unless the owner fixed one. */
+    static boolean random(SharedPreferences choices, String which) {
+        return !choices.getBoolean(which + "_fixed", false);
+    }
+
+    /** One picture for good; null for a random one each time. */
+    static void fix(SharedPreferences choices, String which, String file) {
+        SharedPreferences.Editor edit = choices.edit().putBoolean(which + "_fixed", file != null);
+        if (file != null) edit.putString(which, file);
+        edit.apply();
+    }
+
+    /** Whether this picture can come up for the day, or for the night. */
+    static boolean belongs(SharedPreferences choices, String which, String file) {
+        return random(choices, which) ? dark(file) == NIGHT.equals(which) : file.equals(choices.getString(which, null));
+    }
+
+    /** At each change between day and night, by hand or by the clock: a new random picture. */
+    static void turn(SharedPreferences choices, java.util.List<java.io.File> pictures) {
+        if (pictures.isEmpty() || byHand(choices) == null && !on(choices)) return;
+        String which = isNight(choices) ? NIGHT : DAY;
+        if (which.equals(choices.getString(SIDE, null))) return;
+        choices.edit().putString(SIDE, which).apply();
+        if (random(choices, which)) draw(choices, which, pictures);
+    }
+
+    static void draw(SharedPreferences choices, String which, java.util.List<java.io.File> pictures) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (java.io.File picture : pictures) names.add(picture.getName());
+        choices.edit().putString(which, draw(names, NIGHT.equals(which), choices.getString(which, null), new java.util.Random())).apply();
+    }
+
+    /** Any of that kind but the last one; any at all when there is none of that kind. */
+    static String draw(java.util.List<String> names, boolean night, String last, java.util.Random random) {
+        java.util.List<String> pool = new java.util.ArrayList<>();
+        for (String name : names) if (dark(name) == night) pool.add(name);
+        if (pool.isEmpty()) pool.addAll(names);
+        if (pool.size() > 1) pool.remove(last);
+        return pool.get(random.nextInt(pool.size()));
     }
 
     static boolean dark(String file) {

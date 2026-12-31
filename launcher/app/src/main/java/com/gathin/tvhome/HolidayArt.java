@@ -35,9 +35,9 @@ final class HolidayArt {
         if (has(n, "muharram", "good friday", "martyrdom")) return null;
         if (has(n, "holika", "lohri")) return art(new int[] {GOLD, SAFFRON, RED}, "\uD83D\uDD25", "\u2728", "\uD83C\uDF3E");                               // fire, sparkles, grain
         if (n.contains("holi") && !n.contains("holiday")) return new HolidayArt(true, new int[] {PINK, GOLD, GREEN, BLUE, VIOLET, SAFFRON}, "\uD83C\uDFA8", "\uD83D\uDCA6", "\uD83C\uDF08");   // paint, water, rainbow
-        if (has(n, "diwali", "dhanteras", "govardhan")) return art(new int[] {GOLD, SAFFRON, 0xFFFFE9A8, PINK}, "\uD83E\uDE94", "\u2728", "\uD83C\uDF86", "\uD83E\uDE94"); // lamp, sparkles, fireworks
+        if (has(n, "diwali", "dhanteras", "govardhan")) return art(new int[] {GOLD, SAFFRON, 0xFFFFE9A8, PINK}, "\uD83E\uDE94", "\u2728", "\uD83E\uDE94", "\uD83C\uDF1F"); // lamps, sparkles, star
         if (n.contains("christmas")) return art(new int[] {RED, GREEN, WHITE, GOLD}, "\uD83C\uDF84", "\uD83C\uDF85", "\u2744\uFE0F", "\uD83C\uDF81", "\uD83D\uDD14");      // tree, Santa, snow, present, bell
-        if (n.contains("new year")) return art(new int[] {GOLD, PINK, BLUE, WHITE, VIOLET}, "\uD83C\uDF86", "\uD83C\uDF89", "\uD83E\uDD42", "\uD83C\uDF87", "\u2728"); // fireworks, popper, glasses
+        if (n.contains("new year")) return art(new int[] {GOLD, PINK, BLUE, WHITE, VIOLET}, "\uD83C\uDF89", "\uD83E\uDD42", "\uD83C\uDF8A", "\uD83E\uDD73", "\u2728"); // popper, glasses, confetti ball, party face
         if (has(n, "republic", "independence")) return art(new int[] {SAFFRON, WHITE, INDIA_GREEN}, "\uD83C\uDDEE\uD83C\uDDF3", "\uD83E\uDE81", "\uD83C\uDF96\uFE0F");     // flag, kite, medal
         if (has(n, "makar", "pongal")) return art(new int[] {GOLD, SAFFRON, GREEN, BLUE}, "\uD83E\uDE81", "\u2600\uFE0F", "\uD83C\uDF3E");                      // kite, sun, grain
         if (has(n, "eid", "milad", "bakrid")) return art(new int[] {GREEN, GOLD, WHITE}, "\uD83C\uDF19", "\u2B50", "\uD83D\uDD4C");                              // moon, star, mosque
@@ -46,7 +46,7 @@ final class HolidayArt {
         if (n.contains("ganesh")) return art(new int[] {SAFFRON, RED, GOLD}, "\uD83D\uDC18", "\uD83C\uDF3A", "\uD83E\uDD65");                                   // elephant, hibiscus, coconut
         if (has(n, "dussehra", "ram ", "rama", "hanuman")) return art(new int[] {SAFFRON, GOLD, RED}, "\uD83C\uDFF9", "\uD83D\uDD25", "\uD83C\uDF3C");            // bow, fire, marigold
         if (has(n, "navratri", "navami", "ashtami", "durga")) return art(new int[] {RED, PINK, GOLD, GREEN}, "\uD83C\uDF3A", "\uD83E\uDE94", "\uD83E\uDD41");    // hibiscus, lamp, drum
-        if (has(n, "chhath", "karwa")) return art(new int[] {SAFFRON, GOLD, RED}, "\uD83C\uDF05", "\uD83C\uDF15", "\uD83E\uDE94");                              // sunrise, moon, lamp
+        if (has(n, "chhath", "karwa")) return art(new int[] {SAFFRON, GOLD, RED}, "\u2600\uFE0F", "\uD83C\uDF15", "\uD83E\uDE94");                              // sun, moon, lamp
         if (has(n, "shivaratri")) return art(new int[] {BLUE, WHITE, VIOLET}, "\uD83D\uDD31", "\uD83C\uDF19", "\uD83E\uDEB7");                                  // trident, moon, lotus
         if (has(n, "buddha", "mahavir", "gandhi", "guru", "valmiki", "ambedkar")) return art(new int[] {WHITE, GOLD, SAFFRON}, "\uD83E\uDEB7", "\uD83D\uDD4A\uFE0F", "\u2728"); // lotus, dove
         if (n.contains("easter")) return art(new int[] {PINK, GOLD, GREEN, BLUE}, "\uD83D\uDC23", "\uD83C\uDF37", "\uD83E\uDD5A");                              // chick, tulip, egg

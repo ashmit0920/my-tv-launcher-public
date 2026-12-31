@@ -184,6 +184,8 @@ final class Roast {
             "Look alive. Look slightly alive. Okay.",
             "That yawn had a second season.",
             "Your boss thinks you're commuting.",
+            "Corporate majdoor, reporting to the sofa.",
+            "Your laptop is on. Your soul is on leave.",
             "You've peaked. It's not even noon.",
             "The newspaper is outside. So is life.",
             "A cold shower would fix half of this.",
@@ -343,6 +345,9 @@ final class Roast {
             "The day's half full. Of snacks.",
             "Your ambition is out of office.",
             "Your boss just said \"quick call\". Run.",
+            "Per my last email: get back to work.",
+            "Camera off, mic off, Netflix on. Pro.",
+            "Your KPI today: Kitne Parathe Inside.",
             "Doing nothing takes skill. Clearly.",
             "You could learn French. Or this. Fine.",
             "Plants grow. Sloths climb. You scroll.",
@@ -382,6 +387,8 @@ final class Roast {
             "You put the \"no\" in \"noon\".",
     };
     private static final String[] EVENING = {
+            "Logged out at 6? Bold. HR has noticed.",
+            "Salary came. Salary went. Netflix stayed.",
             "Did nothing all day. Now a break?",
             "40 minutes choosing. 10 watching. Classic.",
             "Your to-do list says hi. It's crying.",
@@ -504,6 +511,7 @@ final class Roast {
             "Sit up straight. The TV can see you.",
     };
     private static final String[] NIGHT = {
+            "Standup at 10. You'll be lying down.",
             "\"One more episode,\" said the liar.",
             "Tomorrow's you already hates this.",
             "Bedtime was a suggestion, apparently.",

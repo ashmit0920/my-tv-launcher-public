@@ -45,6 +45,27 @@ public class SecretCodeTest {
         }
     }
 
+    @Test public void jokesOfYourOwn() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("jokes").toFile();
+        Roast.load(dir);
+        assertTrue(Roast.add(dir, "One"));
+        assertTrue(Roast.add(dir, "Two"));
+        Roast.load(dir);
+        assertEquals(java.util.Arrays.asList("One", "Two"), Roast.own());
+        int mine = 0;
+        for (int i = 0; i < 1000; i++) {
+            Roast.next();
+            if (Roast.own().contains(Roast.line(java.time.LocalDateTime.of(2026, 12, 30, 15, 0)))) mine++;
+        }
+        assertTrue("" + mine, mine > 150 && mine < 350);
+        assertTrue(Roast.remove(dir, "One"));
+        Roast.load(dir);
+        assertEquals(java.util.Arrays.asList("Two"), Roast.own());
+        new java.io.File(dir, Roast.FILE_NAME).delete();
+        dir.delete();
+        Roast.load(null);
+    }
+
     @Test public void roastsFitTheBubble() {
         for (int h = 0; h < 24; h++) for (String s : Roast.lines(h)) assertTrue(s, s.length() <= 44);
         assertFalse(Roast.lines(3) == Roast.lines(14));

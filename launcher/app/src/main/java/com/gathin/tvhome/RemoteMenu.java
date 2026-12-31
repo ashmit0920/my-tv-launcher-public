@@ -35,7 +35,12 @@ final class RemoteMenu extends Dialog {
         super(context, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
         density = context.getResources().getDisplayMetrics().density;
         panel = panel(context, density, title);
-        setContentView(page(context, panel, density));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);   // for more rows than fit
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFocusable(false);
+        scroll.addView(panel);
+        setContentView(page(context, scroll, density));
+        ((FrameLayout.LayoutParams) scroll.getLayoutParams()).setMargins(0, Math.round(30 * density), 0, Math.round(30 * density));
         track(this);
     }
 

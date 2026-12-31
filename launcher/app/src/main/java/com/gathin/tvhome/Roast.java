@@ -704,6 +704,40 @@ final class Roast {
     private static String line = "";
     private static String[] from;
 
+    /** The owner's own lines, typed with the remote: jokes.txt beside config.json, one a line. Never in the repository. */
+    static final String FILE_NAME = "jokes.txt";
+    /** As much as the bubble holds. */
+    static final int LONGEST = 44;
+    private static volatile List<String> own = new ArrayList<>();
+
+    static void load(java.io.File dir) {
+        List<String> found = new ArrayList<>();
+        for (String each : Events.read(dir, FILE_NAME).split("\\R")) if (!each.trim().isEmpty() && each.trim().length() <= LONGEST) found.add(each.trim());
+        own = found;
+    }
+
+    static List<String> own() {
+        return new ArrayList<>(own);
+    }
+
+    static boolean add(java.io.File dir, String joke) {
+        List<String> more = own();
+        more.remove(joke);
+        more.add(joke);
+        return keep(dir, more);
+    }
+
+    static boolean remove(java.io.File dir, String joke) {
+        List<String> fewer = own();
+        return fewer.remove(joke) && keep(dir, fewer);
+    }
+
+    private static boolean keep(java.io.File dir, List<String> jokes) {
+        if (!Events.write(dir, FILE_NAME, String.join("\n", jokes) + "\n")) return false;
+        own = jokes;
+        return true;
+    }
+
     private Roast() {
     }
 
@@ -714,7 +748,10 @@ final class Roast {
             from = lines;
             String monday = "Monday. And here you are. Again.";
             if (now.getDayOfWeek() == DayOfWeek.MONDAY && !line.equals(monday) && RANDOM.nextInt(10) == 0) return line = monday;
-            line = draw(lines);
+            // One in four is the owner's own, when there are any.
+            List<String> mine = own();
+            mine.remove(line);
+            line = !mine.isEmpty() && RANDOM.nextInt(4) == 0 ? mine.get(RANDOM.nextInt(mine.size())) : draw(lines);
         }
         return line;
     }

@@ -556,6 +556,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         SharedPreferences kept = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         String timely = DayNight.wanted(kept);
+        Roast.load(Config.dir(this));
         if (timely != null) kept.edit().putString(Config.WALLPAPER_CHOICE_KEY, timely).commit();   // Config reads the choice
         Config cfg = Config.load(this);
         // Shared storage not up yet (early boot): wait for the theme folder, then rebuild with its wallpapers.
@@ -3013,6 +3014,34 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** The weather's strip, or the three cards. */
     private View overDock;
 
+    /** The owner's own lines for the buddy on the dock: a new one, or one taken away. */
+    private void showJokes() {
+        File dir = Config.dir(this);
+        List<String> mine = Roast.own();
+        RemoteMenu menu = new RemoteMenu(this, mine.isEmpty() ? "Deadpool\u2019s Jokes" : "Your jokes  \u00B7  OK removes one");
+        menu.row("Add a Joke", () -> typeJoke(dir, ""));
+        for (int i = mine.size() - 1; i >= 0; i--) {   // the newest first
+            String joke = mine.get(i);
+            menu.row(joke, () -> RemoteMenu.sure(this, "Remove this joke?", () -> {
+                if (!Roast.remove(dir, joke)) Toast.makeText(this, "Couldn't save it", Toast.LENGTH_SHORT).show();
+                showJokes();
+            }));
+        }
+        menu.open();
+    }
+
+    private void typeJoke(File dir, String begun) {
+        RemoteMenu.type(this, "Your joke, up to " + Roast.LONGEST + " letters", begun, joke -> {
+            if (joke.length() > Roast.LONGEST) {
+                Toast.makeText(this, joke.length() - Roast.LONGEST + " letters too long", Toast.LENGTH_LONG).show();
+                typeJoke(dir, joke);
+                return;
+            }
+            Toast.makeText(this, Roast.add(dir, joke) ? "Deadpool knows it now" : "Couldn't save it", Toast.LENGTH_SHORT).show();
+            showJokes();
+        });
+    }
+
     private void openCalendar() {
         CalendarView.open(this, dialog -> {
             calendar = dialog;
@@ -4609,6 +4638,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.app_library, this::onLibraryRequested);
         if (moduleCards && !cards.isEmpty()) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
         addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
+        if (Roast.on) addSettingsMenuRow(rows, popup, "Deadpool\u2019s Jokes", () -> root.postDelayed(this::showJokes, 80));
         // Both open the TV maker's Daily Manage app, the place to free either of them.
         long[] memory = memUsedOfTotalMb();
         if (memory != null) addUsageRow(rows, popup, R.string.menu_memory, memory[0] / 1024f, memory[1] / 1024f);

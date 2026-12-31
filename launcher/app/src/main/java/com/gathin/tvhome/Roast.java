@@ -138,6 +138,14 @@ final class Roast {
             "Your bed called. I said you moved out.",
     };
     private static final String[] MORNING = {
+            "Oye uth ja! Sun beat you again.",
+            "Breakfast: 3 parathe. Diet: from Monday.",
+            "Lassi first. Then nap. Then lassi.",
+            "Sat Sri Akal, sofa da sardar!",
+            "8 AM lecture? You were present in spirit.",
+            "Attendance 74%. Thapar says bye.",
+            "Proxy lag gayi? The sofa marked you.",
+            "Hostel mess poha built your character.",
             "Good morning, corporate majdoor.",
             "Standup in 5. You're lying down.",
             "Login time: 9. Brain login: 11:30.",
@@ -270,6 +278,14 @@ final class Roast {
             "That's not a glow-up. That's a blanket.",
     };
     private static final String[] AFTERNOON = {
+            "Tussi great ho. Tussi nap le lo.",
+            "\"5 minute, on the way.\" Still in pajamas.",
+            "Even your tractor has more RAM.",
+            "Makhan isn't a food group. In Punjab it is.",
+            "MST tomorrow. Syllabus? What syllabus?",
+            "Your CGPA and Patiala winters: both low.",
+            "Library for the AC. Classic Thaparian.",
+            "Lab file due. Copying is teamwork, right?",
             "Let's circle back to your nap.",
             "This meeting could've been a WhatsApp.",
             "You're on mute. In life too.",
@@ -407,6 +423,14 @@ final class Roast {
             "You put the \"no\" in \"noon\".",
     };
     private static final String[] EVENING = {
+            "Chak de phatte! Or just the remote.",
+            "Bhangra counts as cardio. Get up.",
+            "\"Bas ik peg.\" Famous last words, Patiala.",
+            "Beeji called. You look thin. You don't.",
+            "Saturnalia crowd, sofa edition.",
+            "Placement season: sab changa si.",
+            "Four years at Thapar. Major: chai.",
+            "Engineer by degree. Remote by profession.",
             "Boss at 6:01: \"Got two minutes?\"",
             "Weekend plan: recover from weekdays.",
             "Work-life balance? Pick a struggle.",
@@ -537,6 +561,14 @@ final class Roast {
             "Sit up straight. The TV can see you.",
     };
     private static final String[] NIGHT = {
+            "Soja puttar. Netflix kitte ni jaanda.",
+            "Balle balle! Another wasted night.",
+            "Dil hai Punjabi. Sleep cycle is American.",
+            "Rabb di saunh, one last episode.",
+            "EST in 6 hours. Unit 1 begins now.",
+            "Night canteen maggi: the real degree.",
+            "Auxi is just a sequel nobody wanted.",
+            "Hostel gate shut. Excuses wide open.",
             "Tomorrow: same desk, same chai, same you.",
             "Dreaming in PowerPoint again?",
             "Sunday night: the original horror film.",

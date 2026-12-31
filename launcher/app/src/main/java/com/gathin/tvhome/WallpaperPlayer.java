@@ -165,6 +165,10 @@ final class WallpaperPlayer {
     private boolean trying;
     private volatile int tried;
 
+    boolean trying() {
+        return trying;
+    }
+
     /** Shows this picture without keeping it. */
     void tryOut(File picture) {
         trying = true;

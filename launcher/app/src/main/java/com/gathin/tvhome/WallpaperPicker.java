@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -20,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -47,12 +49,20 @@ final class WallpaperPicker extends Dialog {
     private final float density;
     private final TextView name;
     private Runnable waiting;
+    private final SharedPreferences choices;
+    private final List<File> pictures;
+    private final Map<String, String> captions;
+    /** Puts each picture's sun, moon or green dot right again. */
+    private final List<Runnable> marks = new ArrayList<>();
     private boolean chosen;
 
-    /** @param current the picked picture's file name, or null while they change by themselves */
-    WallpaperPicker(Context context, List<File> pictures, String current, Listener listener) {
+    WallpaperPicker(Context context, List<File> pictures, SharedPreferences choices, Listener listener) {
         super(context, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
         this.listener = listener;
+        this.choices = choices;
+        this.pictures = pictures;
+        // The picked picture's file name, or null while they change by themselves.
+        String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         density = context.getResources().getDisplayMetrics().density;
         FrameLayout page = new FrameLayout(context);
         name = label(context, 19, R.font.outfit_medium, Color.WHITE);
@@ -63,13 +73,14 @@ final class WallpaperPicker extends Dialog {
 
         LinearLayout strip = new LinearLayout(context);
         strip.setPadding(dp(50), dp(6), dp(50), dp(6));
-        Map<String, String> captions = WallpaperCaptions.read(pictures.get(0).getParentFile());
+        captions = WallpaperCaptions.read(pictures.get(0).getParentFile());
         View first = null;
+        strip.addView(optionsCard(context));
         for (int i = pictures.size() > 1 ? -1 : 0; i < pictures.size(); i++) {
             File picture = i < 0 ? null : pictures.get(i);
             boolean now = picture == null ? current == null : picture.getName().equals(current);
             String title = picture == null ? context.getString(R.string.wallpaper_auto)
-                    : captions.containsKey(picture.getName()) ? captions.get(picture.getName()) : picture.getName().replaceFirst("\\.[^.]*$", "");
+                    : caption(picture.getName());
             View card = card(context, picture, title, now);
             strip.addView(card);
             if (now || first == null) first = card;
@@ -91,22 +102,120 @@ final class WallpaperPicker extends Dialog {
         });
     }
 
-    private View card(Context context, File picture, String title, boolean now) {
+    private String caption(String file) {
+        return file == null ? "" : captions.containsKey(file) ? captions.get(file) : file.replaceFirst("\\.[^.]*$", "");
+    }
+
+    /** Before the pictures: day and night. */
+    private View optionsCard(Context context) {
+        FrameLayout card = plain(context, "Options", R.drawable.ic_settings);
+        card.setContentDescription("Wallpaper options");
+        card.setOnFocusChangeListener((v, focused) -> {
+            card.setForeground(focused ? plate(0, 0xFFFFFFFF, 3) : null);
+            if (!focused) return;
+            name.setText("Day and night pictures");
+            ((HorizontalScrollView) card.getParent().getParent()).smoothScrollTo(0, 0);
+        });
+        card.setOnClickListener(v -> options());
+        return card;
+    }
+
+    private void options() {
+        new RemoteMenu(getContext(), "Wallpaper Options")
+                .row("Day and night pictures", () -> DayNight.on(choices) ? "On" : "Off", null, step -> setDayNight(!DayNight.on(choices)))
+                .row("Day starts", () -> DayNight.time(DayNight.from(choices, true)), null, step -> DayNight.move(choices, true, step))
+                .row("Night starts", () -> DayNight.time(DayNight.from(choices, false)), null, step -> DayNight.move(choices, false, step))
+                .row("Day picture", () -> caption(choices.getString(DayNight.DAY, null)), null, step -> turn(DayNight.DAY, step))
+                .row("Night picture", () -> caption(choices.getString(DayNight.NIGHT, null)), null, step -> turn(DayNight.NIGHT, step))
+                .open();
+    }
+
+    private void setDayNight(boolean on) {
+        fill();
+        choices.edit().putBoolean(DayNight.ON, on).apply();
+        for (Runnable mark : marks) mark.run();
+    }
+
+    /** The first time: the picture in use, and one of the other kind. */
+    private void fill() {
+        if (choices.contains(DayNight.DAY) && choices.contains(DayNight.NIGHT)) return;
+        String now = choices.getString(Config.WALLPAPER_CHOICE_KEY, null), night = null;
+        boolean dark = now != null && isNight(now);
+        for (File picture : pictures) if (night == null && isNight(picture.getName())) night = picture.getName();
+        String day = now != null && !dark && !now.equals("none") ? now : pictures.get(0).getName();
+        choices.edit().putString(DayNight.DAY, day)
+                .putString(DayNight.NIGHT, dark ? now : night != null ? night : pictures.get(pictures.size() - 1).getName()).apply();
+    }
+
+    private static boolean isNight(String file) {
+        return file.matches("(?i).*(night|aurora|moon|star|milky).*");
+    }
+
+    private void turn(String which, int step) {
+        fill();
+        int at = 0;
+        for (int i = 0; i < pictures.size(); i++) if (pictures.get(i).getName().equals(choices.getString(which, null))) at = i;
+        File next = pictures.get(Math.floorMod(at + step, pictures.size()));
+        choices.edit().putString(which, next.getName()).apply();
+        for (Runnable mark : marks) mark.run();
+        preview(next);
+    }
+
+    /** Held-down arrows run past the pictures without loading each at full size. */
+    private void preview(File picture) {
+        if (waiting != null) handler.removeCallbacks(waiting);
+        handler.postDelayed(waiting = () -> listener.onPreview(picture), 160);
+    }
+
+    /** With day and night on, a picture is for one of them. */
+    private void useFor(File picture) {
+        new RemoteMenu(getContext(), "Use " + caption(picture.getName()) + " for")
+                .row("Day", () -> use(DayNight.DAY, picture))
+                .row("Night", () -> use(DayNight.NIGHT, picture))
+                .row("Both, all day long", () -> {
+                    choices.edit().putBoolean(DayNight.ON, false).apply();
+                    pick(picture);
+                }).open();
+    }
+
+    private void use(String which, File picture) {
+        choices.edit().putString(which, picture.getName()).apply();
+        for (Runnable mark : marks) mark.run();
+    }
+
+    private void pick(File picture) {
+        chosen = true;
+        listener.onChosen(picture);
+        dismiss();
+    }
+
+    /** A card with an icon and a word instead of a picture. */
+    private FrameLayout plain(Context context, String text, int icon) {
         FrameLayout card = new FrameLayout(context);
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setBackground(plate(0xFF252A3A, 0, 0));
+        card.setClipToOutline(true);
+        TextView word = label(context, 15, R.font.outfit_medium, Color.WHITE);
+        word.setText(text);
+        word.setCompoundDrawablesRelativeWithIntrinsicBounds(null, context.getDrawable(icon), null, null);
+        word.setCompoundDrawablePadding(dp(5));
+        word.setGravity(Gravity.CENTER);
+        card.addView(word, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(WIDTH), dp(HEIGHT));
+        size.setMargins(dp(6), 0, dp(6), 0);
+        card.setLayoutParams(size);
+        return card;
+    }
+
+    private View card(Context context, File picture, String title, boolean now) {
+        FrameLayout card = picture == null ? plain(context, context.getString(R.string.wallpaper_auto_short), R.drawable.ic_wallpaper) : new FrameLayout(context);
         card.setFocusable(true);
         card.setClickable(true);
         card.setContentDescription(title);
         card.setBackground(plate(0xFF252A3A, 0, 0));
         card.setClipToOutline(true);
-        if (picture == null) {
-            TextView word = label(context, 15, R.font.outfit_medium, Color.WHITE);
-            word.setText(R.string.wallpaper_auto_short);
-            Drawable icon = context.getDrawable(R.drawable.ic_wallpaper);
-            word.setCompoundDrawablesRelativeWithIntrinsicBounds(null, icon, null, null);
-            word.setCompoundDrawablePadding(dp(5));
-            word.setGravity(Gravity.CENTER);
-            card.addView(word, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        } else {
+        if (picture != null) {
             ImageView image = new ImageView(context);
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             card.addView(image);
@@ -114,6 +223,22 @@ final class WallpaperPicker extends Dialog {
                 Bitmap small = small(picture);
                 if (small != null) handler.post(() -> image.setImageBitmap(small));
             });
+        }
+        if (picture != null) {
+            TextView badge = label(context, 13, R.font.outfit_regular, Color.WHITE);
+            badge.setBackground(plate(0xB3101018, 0, 0));
+            badge.setPadding(dp(5), dp(3), dp(5), dp(3));
+            FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+            corner.setMargins(dp(6), dp(6), 0, 0);
+            card.addView(badge, corner);
+            Runnable mark = () -> {
+                String file = picture.getName();
+                String signs = (file.equals(choices.getString(DayNight.DAY, null)) ? "\u2600\uFE0F" : "") + (file.equals(choices.getString(DayNight.NIGHT, null)) ? "\uD83C\uDF19" : "");
+                badge.setText(signs);
+                badge.setVisibility(DayNight.on(choices) && !signs.isEmpty() ? View.VISIBLE : View.GONE);
+            };
+            marks.add(mark);
+            mark.run();
         }
         if (now) {   // the one in use
             View dot = new View(context);
@@ -131,13 +256,11 @@ final class WallpaperPicker extends Dialog {
             HorizontalScrollView scroll = (HorizontalScrollView) card.getParent().getParent();
             scroll.post(() -> scroll.smoothScrollTo(card.getLeft() - (scroll.getWidth() - card.getWidth()) / 2, 0));
             if (waiting != null) handler.removeCallbacks(waiting);
-            // Held-down arrows run past the pictures without loading each at full size.
-            if (picture != null) handler.postDelayed(waiting = () -> listener.onPreview(picture), 160);
+            if (picture != null) preview(picture);
         });
         card.setOnClickListener(v -> {
-            chosen = true;
-            listener.onChosen(picture);
-            dismiss();
+            if (picture != null && DayNight.on(choices)) useFor(picture);
+            else pick(picture);
         });
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(WIDTH), dp(HEIGHT));
         size.setMargins(dp(6), 0, dp(6), 0);

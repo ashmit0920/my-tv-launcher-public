@@ -554,6 +554,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         setContentView(R.layout.activity_main);
         density = getResources().getDisplayMetrics().density;
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
+        SharedPreferences kept = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        String timely = DayNight.wanted(kept);
+        if (timely != null) kept.edit().putString(Config.WALLPAPER_CHOICE_KEY, timely).commit();   // Config reads the choice
         Config cfg = Config.load(this);
         // Shared storage not up yet (early boot): wait for the theme folder, then rebuild with its wallpapers.
         if (!Config.themeFolderReady(this)) handler.postDelayed(themeFolderCheck, 2000);
@@ -1562,6 +1565,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
         if (cardPrompt != null) cardPrompt.dismiss();
         if (appLibrary != null) appLibrary.close();
+        RemoteMenu.closeAll();
         if (calendar != null) calendar.dismiss();
         if (openPopup != null) openPopup.dismiss();
     }
@@ -3315,7 +3319,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         root.postDelayed(() -> {
             if (isFinishing() || !hasWindowFocus()) return;
             shrinkHome(true);
-            calendar = new WallpaperPicker(this, pictures, choices.getString(Config.WALLPAPER_CHOICE_KEY, null),
+            calendar = new WallpaperPicker(this, pictures, choices,
                     new WallpaperPicker.Listener() {
                 @Override public void onPreview(File picture) {
                     wallpaperPlayer.tryOut(picture);
@@ -3326,7 +3330,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, picture.getName()).apply();
                         wallpaperPlayer.settle(picture);
                     } else {
-                        choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).commit();
+                        choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).putBoolean(DayNight.ON, false).commit();
                     }
                 }
 
@@ -3336,11 +3340,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                         return;
                     }
                     if (!chosen) wallpaperPlayer.settle(null);
+                    dayNight();
                     shrinkHome(false);
                 }
             });
             calendar.show();
         }, animations ? 260 : 0);
+    }
+
+    /** Day and night pictures: checked every minute with the clock, and changed when it is time. */
+    private void dayNight() {
+        if (wallpaperPlayer == null || wallpaperPlayer.trying()) return;
+        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        String wanted = DayNight.wanted(choices);
+        if (wanted == null || wanted.equals(choices.getString(Config.WALLPAPER_CHOICE_KEY, null))) return;
+        File picture = new File(new File(Config.dir(this), "wallpapers"), wanted);
+        if (!picture.isFile()) return;
+        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, wanted).apply();
+        wallpaperPlayer.settle(picture);
     }
 
     private void shrinkHome(boolean small) {
@@ -3516,6 +3533,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void updateGreeting() {
+        dayNight();
         LinearLayout week = findViewById(R.id.weekRow);
         if (week != null) WeekRow.show(week, LocalDate.now().getDayOfWeek(), greeting.getTypeface());   // null in the Hebrew layout
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);

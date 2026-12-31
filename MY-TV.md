@@ -11,11 +11,13 @@ the default and this launcher is opened from a button on the remote.
 
 | Part | How it works on the remote |
 |---|---|
-| Dock | One scrolling row of apps, four on the screen. Hold OK on an app to remove it from Home. Down goes to Continue Watching, Suggested, and then App Library, Wallpaper, Launcher Settings and Edit Dock. |
+| Dock | One scrolling row of apps, four on the screen. Hold OK on an app to remove it from Home. Down goes to Continue Watching, Suggested, and then App Library, Arrange Apps, Wallpaper and Launcher Settings. |
 | Cards over the dock | Weather with the air quality (OK opens the full strip, OK again closes it), Surprise Me (OK picks a title, OK again picks another, hold OK to play it), Next Holiday (OK opens the calendar), which turns into a birthday card five days before a friend's birthday. |
-| Calendar | Also in the Settings menu: hold OK on the gear. Arrows pick a day, OK switches between the day and the year. |
+| Tonight | From 8 PM the middle card is what was left half watched, with its end time. OK plays it, holding OK is Surprise Me. |
+| Sun and moon | OK swaps the day and night wallpaper. Hold OK for the sleep timer (30, 60 or 90 minutes) and the times of day and night. |
+| Calendar | Also in the Settings menu: hold OK on the gear. Arrows pick a day, OK switches between the day and the year. Birthdays, events and reminders are added and changed there. |
 | Settings menu | Hold OK on the gear: the calendar, memory and storage in use, and the launcher's own settings. |
-| Dock figure | Tells a joke in a bubble for 24 seconds, every 10 minutes. |
+| Dock figure | Tells a joke in a bubble for 24 seconds, every 10 minutes; Launcher Settings changes how often. Your own jokes: hold OK on the gear. |
 | Wi-Fi | Hold OK on the icon for the guests' QR code. |
 | Secret code | Up Up Down Down Right Right Left Left. |
 
@@ -43,6 +45,7 @@ debugging on the TV, pair with `adb pair`, and:
 adb connect TV_ADDRESS:PORT
 adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell pm grant com.gathin.tvhome android.permission.READ_TV_LISTINGS     # Continue Watching and Suggested
+adb shell pm grant com.gathin.tvhome android.permission.WRITE_SECURE_SETTINGS # only for the sleep timer
 adb shell am start -n com.gathin.tvhome/.MainActivity                        # the first start makes its folder
 adb push ../themes/my-tv/config.json /sdcard/Android/data/com.gathin.tvhome/files/config.json
 adb push ../themes/my-tv/wallpapers /sdcard/Android/data/com.gathin.tvhome/files/
@@ -54,6 +57,9 @@ push into that folder, push to `/data/local/tmp` and copy it from there with `ad
 
 The app is signed with the computer's own debug key. **A build from another computer cannot update an installed one**:
 uninstall the launcher first, which also deletes its theme and settings on the TV.
+
+`WRITE_SECURE_SETTINGS` is a strong permission: with it the launcher can change protected settings. The sleep timer uses it
+to switch its own accessibility service on for a timer and off again. Leave the line out if you do not want the timer.
 
 ## Placeholders to fill in
 
@@ -67,6 +73,7 @@ Private details and material that is not free to share were taken out of every c
 | `wifi-qr.png`, beside `config.json` on the TV | A picture of your Wi-Fi QR code. It holds the password: never commit it (git ignores it). |
 | `birthdays.txt`, beside `config.json` on the TV | Your friends' birthdays, as in `themes/my-tv/birthdays.example.txt`. Private: git ignores it. |
 | `launcher/app/src/main/res/drawable-xhdpi/dock_buddy.png` | Your own figure: a transparent PNG about 70 x 147, sitting |
+| `launcher/app/src/main/res/drawable-nodpi/banner_jiohotstar.png` | A tile picture, 720 x 405, for that app |
 | `launcher/app/src/main/assets/picks.json` | Your own titles, in the format of the examples. `app` is the package name of an installed streaming app, `url` a link which that app opens. |
 | `launcher/app/src/main/res/values/config.xml`: `live_tv_package` and the dock list | Your TV's own apps (`adb shell pm list packages`) |
 
@@ -80,7 +87,9 @@ All in `launcher/app/src/main/java/com/gathin/tvhome/`, plain Java without a UI 
 | `Config.java` | Reads `config.json`; each key has a comment |
 | `HomeCards.java`, `Picks.java` | The three cards, and the titles |
 | `WeatherStrip.java`, `Weather.java`, `Air.java`, `WeatherSky.java` | The weather's download and drawing, its hours, the air quality index, and the moving sky |
-| `CalendarView.java`, `Holidays.java`, `Birthdays.java` | The calendar, the birthdays, and the holidays of 2027. **Another year needs a new list.** |
+| `CalendarView.java`, `Holidays.java`, `Birthdays.java` | The calendar, the birthdays, and the holidays of 2026 to 2030. **Later years need a new list.** |
+| `HolidayArt.java` | What the third card wears on a holiday |
+| `DayNight.java`, `SleepTimer.java`, `Tonight.java`, `Place.java` | Day and night pictures, the sleep timer, the evening card, and the search for a city |
 | `Roast.java`, `DockDecoration.java` | The jokes (at most 44 letters each), and the dock's glass, figure and bubble |
 | `ContinueRow.java`, `ContinueApps.java`, `WatchNext*.java`, `Thumbs.java`, `WatchLaunch.java` | Continue Watching and Suggested |
 | `GlassView.java`, `LiquidGlass.java` | The highlight and its stretch |

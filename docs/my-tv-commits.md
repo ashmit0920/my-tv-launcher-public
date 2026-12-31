@@ -1,6 +1,6 @@
 # Every change, commit by commit
 
-The 88 commits made on top of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (from its commit `bd19f087`), oldest first. Each is one change, so that each can be undone alone. Start with [MY-TV.md](../MY-TV.md) for the whole picture.
+The 150 commits made on top of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (from its commit `bd19f087`), oldest first. Each is one change, so that each can be undone alone. Start with [MY-TV.md](../MY-TV.md) for the whole picture.
 
 ```sh
 git show <commit>      # exactly what it changed
@@ -99,3 +99,65 @@ git revert <commit>    # undo it, keeping everything else
 | 86 | `d2b7f66c` | Surprise Me | Surprise Me: OK spins again, holding OK plays the pick | OK spins again and holding OK plays the pick; it was the other way round. |  |
 | 87 | `72c945d5` | Weather | Weather card: PM2.5 and PM10 when it is open | PM2.5 and PM10 for this hour in the opened card, each with the colour of its own scale. |  |
 | 88 | `a841317f` | Wallpaper | Wallpaper: seven dark night photos | Seven dark night photos after the midnight gradient, to balance the light ones: lakes, northern lights, the Milky Way and Yosemite. Captions and credits included. |  |
+| 89 | `3b2fd3654` | Top bar | HDMI button: holding OK opens the same list | Holding OK on the HDMI button opens the same list as OK. |  |
+| 90 | `a89983378` | Top bar | Bluetooth button: holding OK opens the pairing page | Holding OK on the Bluetooth button opens the pairing page. | Changed four commits later: it opens Remotes and Accessories. |
+| 91 | `d4fb54bb2` | Settings menu | Settings menu: Edit Dock and Reorder Apps are one, Arrange Apps | Edit Dock and Reorder Apps did nearly the same, so they became one: Arrange Apps. |  |
+| 92 | `9382169b7` | Settings menu | Settings menu: Module Cards only when there are some | Module Cards shows only when a module card exists. |  |
+| 93 | `a7dc7ba96` | Jokes | Deadpool: a few office jokes | A few office jokes. |  |
+| 94 | `0bc8ee1e0` | Top bar | Bluetooth button: OK opens the Bluetooth app, holding it Remotes and accessories | OK opens the TV's Bluetooth app; holding it opens Remotes and Accessories. |  |
+| 95 | `f7003a427` | App icon | App icon and banner: a bright house instead of the dark waves | A bright house as the app's icon and banner, so that it is easy to find in lists. |  |
+| 96 | `a89568246` | Jokes | Joke test counts the two new morning ones | The test expects the two new morning jokes. |  |
+| 97 | `09c63936e` | Day and night | Wallpaper: a day and a night picture, changing at 6:30 or any other time | A day and a night wallpaper, changing at 6:30 or any other time. New file `DayNight.java`. | Random pictures came later. |
+| 98 | `351422a38` | Cards | Stronger glass on bright wallpapers: by itself, always or off | Stronger glass on bright wallpapers: by itself, always or off. New file `GlassTint.java`. | Replaced by "Cards: solid colours that stay readable". |
+| 99 | `fc6cab178` | Calendar | Calendar: birthdays, holidays and events of your own with the remote | Add birthdays, holidays and events with the remote. They are kept beside `config.json` on the TV, not in this repository. |  |
+| 100 | `ab7df0eec` | Holiday card | Holiday card dressed for the holiday: some the day before, more on the day | The card is dressed for the holiday: a little the day before, more on the day. New file `HolidayArt.java`. | Redrawn several times below. |
+| 101 | `3cbec7e46` | Calendar | Calendar: download or delete the holidays of 2026, 2028, 2029 and 2030 | Tried downloading and deleting the holidays of other years. | Undone three commits later. |
+| 102 | `4dcad39b6` | Holiday card | Holiday pictures without square backgrounds | The pictures lose their square backgrounds. |  |
+| 103 | `11ebd0380` | Holiday card | Holiday card: a thin line drawing and gold dust instead of emoji, 30 and 60 percent | Thin line drawings and gold dust instead of emoji, at 30 and 60 percent. |  |
+| 104 | `fc9e4f2bb` | Calendar | Revert "Calendar: download or delete the holidays of 2026, 2028, 2029 and 2030" | Reverts the download and delete option; the years are built in instead. |  |
+| 105 | `e9862f5af` | Calendar | Calendar: the holidays of 2026 to 2030 built in, and Valentine week | The holidays of 2026 to 2030 are built in, and Valentine week. |  |
+| 106 | `d824bc8a2` | Holiday card | Holiday card: one good emoji for the day, a diya, a kite, a rose, and its own words | One emoji that belongs to the day (a diya, a kite, a rose) and the day's own words. |  |
+| 107 | `fa93410ab` | Jokes | Deadpool: thirty more office jokes | Thirty more office jokes. |  |
+| 108 | `678fc2093` | Holiday card | Holika Dahan does not say Happy Lohri | Holika Dahan no longer says Happy Lohri. |  |
+| 109 | `c62fcf8e9` | Holiday card | Holiday card: a few emoji that belong to the day | A few emoji that belong to the day instead of one. |  |
+| 110 | `f644a1a60` | Jokes | Deadpool: Punjabi and Thapar jokes | Punjabi and Thapar university jokes. |  |
+| 111 | `e6c001eaa` | Dock | JioHotstar tile: the round Jio logo and Hotstar on white | An own tile for JioHotstar. In this repository the picture is a placeholder. |  |
+| 112 | `e8ec84b1c` | Jokes | Deadpool: the Thapar jokes are for graduates | The Thapar jokes are for graduates. |  |
+| 113 | `289d2285b` | Jokes | Deadpool: jokes of your own with the remote | Add and remove jokes of your own with the remote; one joke in four is one of them. |  |
+| 114 | `06a0ecd8a` | Dock | JioHotstar tile: Hotstar in Poppins Bold | Another font on the JioHotstar tile (a placeholder here). |  |
+| 115 | `f84dd1323` | Keyboard | Keyboard comes back for a second question | The TV's keyboard comes back for a second question. | Finished two commits later. |
+| 116 | `16882b729` | Calendar | Calendar: change the name or date of what is there | Change the name or date of an event that is already there. |  |
+| 117 | `49beae05c` | Keyboard | Keyboard: put away before the next question, so it comes back | It is put away properly before the next question, which had kept it from coming back. |  |
+| 118 | `8e9fd10ce` | Calendar | Calendar: Reminder is always among the tags | Reminder is always among the tags. |  |
+| 119 | `c08ffe001` | Holiday card | Reminder card: hold OK to mark it done or change its date | Hold OK on a reminder to mark it done or change its date. |  |
+| 120 | `d3bc3d7a8` | Launcher Settings | Launcher Settings: a glass panel over Home, like the other menus | The page is a glass panel over Home, like the other menus. |  |
+| 121 | `3cb24ee26` | Dock | JioHotstar tile: hotstar in small letters, Raleway | The final font of the JioHotstar tile (a placeholder here). |  |
+| 122 | `c0e6e7a0a` | Day and night | Top bar: a sun and moon button for the day and night picture | A sun and moon button in the top bar: OK swaps the picture, holding OK opens its settings. |  |
+| 123 | `e48d5e2fa` | Bottom row | Bottom row: Arrange Apps is back | Arrange Apps is back in the bottom row. |  |
+| 124 | `6c8135863` | Top bar | Top bar: day and night first, apart, and the arrows go round | Day and night comes first, a little apart, and the arrows go round at both ends. |  |
+| 125 | `9a0c1866d` | Day and night | Day and night: a random picture at every change | A random picture at every change, never the same twice in a row. |  |
+| 126 | `3ba52febf` | Day and night | Sun and moon button: shows the kind of picture in use | The icon follows the picture in use, not the clock. |  |
+| 127 | `4f1b60ec9` | Top bar | Top bar: all icons in one glass capsule, with a line after day and night | All icons in one glass capsule, with a thin line after day and night. |  |
+| 128 | `16c967248` | Cards | Cards: solid colours that stay readable on bright pictures, or glass | Solid colours that stay readable on bright pictures; Launcher Settings can bring the glass back. |  |
+| 129 | `24b7f1c97` | Cards | Solid cards: nothing of the picture shows through | Solid cards are really solid: a leftover transparency let the picture through. |  |
+| 130 | `4a627fe0d` | Dock figure | Dock: Deadpool sits in front of the focus ring | The figure sits in front of the focus ring. |  |
+| 131 | `f049eafbf` | Dock | Dock: the same light glass on every picture | The same light glass on every picture. |  |
+| 132 | `1710c505a` | Launcher Settings | Launcher Settings: a shorter hint for Cards | A shorter hint for Cards, as the old one was cut off. |  |
+| 133 | `b2241d9e6` | Day and night | Day and night: Garibaldi Lake is a night picture | Garibaldi Lake counts as a night picture. |  |
+| 134 | `7371e0bc4` | Top bar | Top bar: the capsule has the same glass as the dock | The capsule has the same glass as the dock. |  |
+| 135 | `ff1582d0d` | Cards | Home cards: a little smaller | The three cards are ten percent smaller. | Bigger again below. |
+| 136 | `dfe7fd700` | Show rows | Show rows: four bigger tiles across the whole width | Exactly four larger tiles across the dock's width. |  |
+| 137 | `8a2719fa3` | Dock figure | Dock: only one Deadpool while the rows are up | Only one figure while the rows are scrolled up; a second one could appear over a tile. |  |
+| 138 | `f9ddc5db6` | Day and night | Wallpaper: Auto Change brings random day and night pictures back | Auto Change unlocks a picture fixed for the day or the night, so that both are random again. |  |
+| 139 | `861cac8da` | Weather | Weather card: warns of rain, very bad air and fog | One line warns of rain within six hours, fog within twelve, or an air quality index of 300 and more. |  |
+| 140 | `ba367981f` | Tonight | Tonight card: what was left half watched, and when it ends | In the evening the middle card shows what was left half watched and when it ends. Under ten minutes left is skipped. New file `Tonight.java`. |  |
+| 141 | `37ca62757` | Sleep timer | Sleep timer: hold the sun or moon button | Hold the sun or moon button: the TV turns off after 30, 60 or 90 minutes, with a warning in the last one. It is an accessibility service which is on only while a timer runs. New file `SleepTimer.java`. Needs `WRITE_SECURE_SETTINGS`, see MY-TV.md. |  |
+| 142 | `cbd77b1ae` | Launcher Settings | Launcher Settings: name, weather city and how often Deadpool talks | The name in the greeting, the weather's city and how often the figure talks, set with the remote. New file `Place.java`. |  |
+| 143 | `daf8b710b` | Weather | Weather card: the warning comes and goes | The warning comes for seven seconds in every twenty, and fades. |  |
+| 144 | `07c8eece7` | Tonight | Middle card: words easier to read on a bright picture | A darker shade behind the words, for bright pictures. |  |
+| 145 | `140600cd5` | Cards | Home cards: nearly square, each with its own layout | Nearly square cards, each with its own layout. | Too small; the next commit makes them bigger and wider. |
+| 146 | `e0588e87a` | Cards | Home cards: bigger, with gaps, across the whole width | Bigger cards with gaps, across the whole width. |  |
+| 147 | `d0d92da82` | Cards | Home cards: 10 percent wider | Ten percent wider. | Final width. |
+| 148 | `a36a36154` | Cards | Home cards: the outer two a little further in | The outer two stand a little further in. |  |
+| 149 | `0b0ecb9f6` | Wi-Fi | Wi-Fi QR: says Scan to Connect | The QR code says Scan to Connect, and how. |  |
+| 150 | `2dec28e32` | Weather | Weather card: AQI, PM2.5 and PM10 in small capsules | The air quality index, PM2.5 and PM10 are small capsules, also in the closed card. |  |

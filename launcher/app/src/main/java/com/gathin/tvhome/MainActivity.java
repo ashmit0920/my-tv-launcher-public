@@ -876,9 +876,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (continueRow != null) {
                 int edge = grid.getPaddingLeft() + (inner / COLUMNS - tileW) / 2;
                 grid.post(() -> {
-                    continueRow.setInset(edge);
-                    suggestedRow.setInset(edge);
-                    // The app's name starts at the first tile's edge too.
+                    // The app's name starts at the first tile's edge.
                     Rect first = new Rect(edge, 0, edge, 0);
                     root.offsetDescendantRectToMyCoords(grid, first);
                     ViewGroup.MarginLayoutParams name = (ViewGroup.MarginLayoutParams) hero.getLayoutParams();
@@ -3126,7 +3124,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** The rows that fit under the dock, with the header and whoever sits on the dock clear above it. */
     private boolean fitsBelow() {
-        return dockFooter.getHeight() <= 230 * density;
+        return dockFooter.getHeight() <= 236 * density;
     }
 
     /** How far the rows sit below their place while only the first of them is needed. */

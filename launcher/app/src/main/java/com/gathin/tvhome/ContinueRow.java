@@ -31,13 +31,14 @@ final class ContinueRow extends LinearLayout {
     }
 
     private static final int WHITE = 0xFFFFFFFF, MATCH = LayoutParams.MATCH_PARENT;
+    /** In dp: four cards are exactly as wide as the dock. */
+    private static final float GAP = 12, CARD = (HomeCards.WIDTH - 3 * GAP) / 4;
 
     private final Listener listener;
     private final float density;
     private LinearLayout cards;
     private final TextView heading;
     private final HorizontalScrollView scroll;
-    private int inset;
     private int last;
     private String shown = "";
 
@@ -54,7 +55,7 @@ final class ContinueRow extends LinearLayout {
         heading.setTextColor(WHITE);
         heading.setTextSize(16);
         heading.setTypeface(font);
-        heading.setPadding(dp(14), 0, 0, dp(8));
+        heading.setPadding(dp(4), 0, 0, dp(8));
         addView(heading);
         scroll = new HorizontalScrollView(ctx);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -66,25 +67,16 @@ final class ContinueRow extends LinearLayout {
             if (card != null) listener.onCardFocused(card, dp(15));
         });
         cards = new LinearLayout(ctx);
-        cards.setPadding(dp(12), 0, dp(12), 0);
         scroll.addView(cards);
         addView(scroll);
     }
 
-    /** Starts the row, name and cards alike, this far in: at the left edge of the dock's first tile. */
-    void setInset(int px) {
-        if (px == inset) return;
-        inset = px;
-        heading.setPadding(px, 0, 0, dp(8));
-        cards.setPadding(px, 0, px, 0);
-    }
-
-    /** Brings a card inside the insets, so the row always comes to rest on the dock's edges. */
+    /** Brings a card in whole, so the row always comes to rest on the dock's edges. */
     private void align(View card) {
         int x = scroll.getScrollX(), room = scroll.getWidth();
         if (room == 0) return;
-        if (card.getLeft() - inset < x) scroll.scrollTo(card.getLeft() - inset, 0);
-        else if (card.getRight() + inset > x + room) scroll.scrollTo(card.getRight() + inset - room, 0);
+        if (card.getLeft() < x) scroll.scrollTo(card.getLeft(), 0);
+        else if (card.getRight() > x + room) scroll.scrollTo(card.getRight() - room, 0);
     }
 
     private int dp(float v) {
@@ -122,13 +114,13 @@ final class ContinueRow extends LinearLayout {
     }
 
     private View card(WatchNextItem item, Intent open, Typeface font) {
-        int w = dp(186), h = dp(105), round = dp(15);
+        int w = dp(CARD), h = dp(CARD * 9 / 16), round = dp(15);
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClickable(true);
         card.setContentDescription(item.displayTitle() + ", " + item.applicationLabel);
         LayoutParams lp = new LayoutParams(w, h);
-        lp.setMarginEnd(dp(12));
+        lp.setMarginEnd(dp(GAP));
         card.setLayoutParams(lp);
         card.setBackground(shape(0x9914161C, round));
         card.setClipToOutline(true);   // the picture takes the card's round corners

@@ -58,7 +58,7 @@ public final class LauncherSettingsActivity extends Activity {
         row("Cards", () -> GlassTint.solid(choices) ? "Solid" : "Glass", null, by -> {
             choices.edit().putBoolean(GlassTint.KEY, !GlassTint.solid(choices)).apply();
             changed();
-        }, "Solid is easy to read on every picture; glass lets the picture through");
+        }, "Glass lets the picture show through");
         row("Dock glass", () -> dockOpacity + "%", null, by -> {
             dockOpacity = DOCK_OPACITIES[step(indexOf(DOCK_OPACITIES, dockOpacity), by, DOCK_OPACITIES.length)];
             choices.edit().putInt(Config.DOCK_OPACITY_KEY, dockOpacity).apply();

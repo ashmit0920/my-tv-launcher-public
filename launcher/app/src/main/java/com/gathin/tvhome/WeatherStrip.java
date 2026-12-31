@@ -190,7 +190,7 @@ final class WeatherStrip extends View {
             return;
         }
         glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND, HomeCards.BLUE, isFocused());
-        float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f / HomeCards.SCALE;
+        float small = HomeCards.CARD / HomeCards.SCALE;
         WeatherSky.Kind kind = WeatherSky.kind(weather.code[hour], weather.day[hour], weather.lowSun(now));
         sky.draw(canvas, kind, weather.code[hour] == 2, width, HomeCards.HEIGHT, HomeCards.ROUND, moving ? now % 86_400_000 : 0);
         drawCard(canvas, small, now, hour, zone);
@@ -299,33 +299,35 @@ final class WeatherStrip extends View {
     }
 
     private void drawCard(Canvas canvas, float width, long now, int hour, ZoneId zone) {
-        text(canvas, city, 22, 33, 14, medium, GlassView.lift(HomeCards.BLUE, 0.6f));
-        text(canvas, weather.degrees(now) + "°", 20, 90, 56, thin, WHITE);
-        int index = air == null ? -1 : air.index(now);
-        icon(canvas, hour, width - 84, index < 0 ? 34 : 46, index < 0 ? 64 : 56);
-        text(canvas, Weather.words(weather.code[hour], weather.day[hour]) + ", feels like " + weather.feels(now) + "°", 22, 114, 15, medium, WHITE);
+        float room = width - 32;
+        fit(canvas, city, 16, 30, 13, medium, GlassView.lift(HomeCards.BLUE, 0.6f), room - 50);
+        text(canvas, weather.degrees(now) + "°", 14, 82, 52, thin, WHITE);
+        icon(canvas, hour, width - 66, 20, 50);
+        fit(canvas, Weather.words(weather.code[hour], weather.day[hour]) + ", feels " + weather.feels(now) + "°", 16, 102, 13, medium, WHITE, room);
         int[] range = weather.range(now, zone);
+        int index = air == null ? -1 : air.index(now);
         String alert = weather.alert(now, index, zone);
         long clock = System.currentTimeMillis();
         float warning = alert == null ? 0 : Weather.warning(clock);
-        if (warning < 1) text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 22, 133, 13, regular, Math.round(0xBF * (1 - warning)) << 24 | 0xFFFFFF);
+        if (warning < 1) text(canvas, "High " + range[1] + "° · Low " + range[0] + "°", 16, 119, 12, regular, Math.round(0xBF * (1 - warning)) << 24 | 0xFFFFFF);
         if (warning > 0) {
             int seen = Math.round(255 * warning) << 24;
             paint.setColor(seen | 0xFFD84D);
-            canvas.drawCircle(26, 128.5f, 4, paint);
-            text(canvas, alert, 37, 133, 13, medium, seen | 0xFFE07A);
+            canvas.drawCircle(20, 114.8f, 3.5f, paint);
+            fit(canvas, alert, 29, 119, 12, medium, seen | 0xFFE07A, room - 13);
         }
         if (alert != null) postInvalidateDelayed(Math.max(16, Weather.steady(clock)));
         if (index < 0) return;
-        String words = "AQI " + index + " · " + Air.words(index);
-        paint.setTypeface(medium);
-        paint.setTextSize(12);
-        float from = width - 18 - paint.measureText(words) - 30;
-        paint.setColor(0x73000000);
-        canvas.drawRoundRect(from, 17, width - 18, 39, 11, 11, paint);
         paint.setColor(Air.color(index));
-        canvas.drawCircle(from + 12, 28, 4, paint);
-        text(canvas, words, from + 21, 32.3f, 12, medium, WHITE);
+        canvas.drawCircle(20, 131.8f, 3.5f, paint);
+        fit(canvas, "AQI " + index + " · " + Air.words(index), 29, 136, 12, medium, WHITE, room - 13);
+    }
+
+    /** As text(), a little smaller when it would not fit. */
+    private void fit(Canvas canvas, String words, float x, float y, float size, Typeface font, int color, float room) {
+        paint.setTypeface(font);
+        paint.setTextSize(size);
+        text(canvas, words, x, y, Math.min(size, size * room / Math.max(1, paint.measureText(words))), font, color);
     }
 
     /** The colour, dark enough for white words, and hardly see-through. */

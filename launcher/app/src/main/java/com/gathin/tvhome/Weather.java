@@ -94,7 +94,7 @@ final class Weather {
         if (now < 0) return null;
         String rain = coming(now, 6, 51, 99, zone);
         if (rain != null) return rain;
-        if (air >= BAD_AIR) return "Bad air, keep windows shut";
+        if (air >= BAD_AIR) return "Bad air, shut windows";
         return coming(now, 12, 45, 48, zone);
     }
 

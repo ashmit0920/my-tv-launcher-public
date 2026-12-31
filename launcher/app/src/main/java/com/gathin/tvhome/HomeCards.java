@@ -46,6 +46,10 @@ final class HomeCards extends ViewGroup {
     static final int WIDTH = 846, HEIGHT = 150, ROUND = 28, GAP = 14;
     /** The cards are drawn for that height and shown this much smaller, words and all. */
     static final float SCALE = 0.9f;
+    /** One card's width in dp: nearly square. The space beside the three is where the weather opens to. */
+    static final int CARD = 156;
+    /** A holiday's drawing: the card it was made for, and how much smaller it is shown. */
+    private static final float ART_WIDTH = 304, ART = 0.6f;
     private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
     /** Each card's own colour, in its glass and its name. */
     static final int BLUE = 0xFF5DB8FF, PINK = 0xFFFF6FB5, ORANGE = 0xFFFFA63D, VIOLET = 0xFFB57BFF;
@@ -190,7 +194,7 @@ final class HomeCards extends ViewGroup {
     }
 
     private void place() {
-        int width = getWidth(), height = getHeight(), gap = Math.round(GAP * density), small = (width - 2 * gap) / 3;
+        int width = getWidth(), height = getHeight(), gap = Math.round(GAP * density), small = Math.round(CARD * density);
         if (width == 0) return;
         int wide = Math.round(small + (width - small) * open);
         put(weather, 0, wide, height);
@@ -254,6 +258,17 @@ final class HomeCards extends ViewGroup {
         canvas.drawText(TextUtils.ellipsize(words, paint, room, TextUtils.TruncateAt.END).toString(), x, y, paint);
     }
 
+    /** One line, or two when it is too long; true for two. */
+    private static boolean lines(Canvas canvas, TextPaint paint, String words, float x, float y, float size, Typeface font, int color, float room) {
+        paint.setTypeface(font);
+        paint.setTextSize(size);
+        int cut = paint.measureText(words) <= room ? -1 : words.lastIndexOf(' ', paint.breakText(words, true, room, null));
+        text(canvas, paint, cut <= 0 ? words : words.substring(0, cut), x, y, size, font, color, room);
+        if (cut <= 0) return false;
+        text(canvas, paint, words.substring(cut + 1), x, y + size + 2, size, font, color, room);
+        return true;
+    }
+
     // ---- the next holiday ------------------------------------------------------------------------
 
     private final class Holiday extends View {
@@ -276,7 +291,7 @@ final class HomeCards extends ViewGroup {
 
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(SCALE * density, SCALE * density);
-            float width = getWidth() / (SCALE * density), room = width - 44;
+            float width = getWidth() / (SCALE * density), room = width - 32;
             LocalDate today = LocalDate.now();
             Next event = Next.from(today);
             LocalDate next = event.day, birthday = event.birthday ? next : null;
@@ -285,25 +300,35 @@ final class HomeCards extends ViewGroup {
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null);
             if (birthday != null) decorate(canvas, width, (int) ChronoUnit.DAYS.between(today, birthday));
             if (event.art != null) {
-                event.art.draw(canvas, width, HEIGHT, next.equals(today) ? HolidayArt.DAY : HolidayArt.BEFORE);
-                room = width - 134;   // beside the drawing
+                // Drawn for a wide card; its right end, smaller, in the top corner.
+                canvas.save();
+                canvas.translate(width - ART_WIDTH * ART, 4);
+                canvas.scale(ART, ART);
+                event.art.draw(canvas, ART_WIDTH, HEIGHT, next.equals(today) ? HolidayArt.DAY : HolidayArt.BEFORE);
+                canvas.restore();
             }
-            text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null || event.art != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, GlassTint.solid ? 0.5f : 0.35f * GlassTint.amount), room);
+            text(canvas, paint, title, 16, 30, 13, medium, isFocused() || birthday != null || event.art != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, GlassTint.solid ? 0.5f : 0.35f * GlassTint.amount), room);
             if (next == null) {
-                text(canvas, paint, "None listed yet", 22, 84, 18, regular, WHITE, room);
+                text(canvas, paint, "None listed yet", 16, 84, 16, regular, WHITE, room);
                 return;
             }
             long days = ChronoUnit.DAYS.between(today, next);
             String big = days == 0 ? "Today" : Long.toString(days);
-            text(canvas, paint, big, 20, event.art != null && days == 0 ? 84 : 90, event.art != null && days == 0 ? 44 : 56, thin, WHITE, room);
-            if (days > 0) text(canvas, paint, days == 1 ? "day to go" : "days to go", 20 + paint.measureText(big) + 12, 90, 16, regular, dim(), room);
+            text(canvas, paint, big, 14, 82, days == 0 ? 40 : 52, thin, WHITE, room);
+            if (days > 0) {
+                float from = 14 + paint.measureText(big) + 9;
+                text(canvas, paint, days == 1 ? "day to go" : days > 99 ? "days" : "days to go", from, 82, 13, regular, dim(), width - 10 - from);
+            }
             String name = event.name.replace("*", "");
-            // On its days a holiday's name is larger, thin and in the card's light colour.
-            if (event.art != null) text(canvas, paint, name, 21, 115, 20, light, GlassView.lift(color, 0.45f), room);
-            else text(canvas, paint, name, 22, 114, 15, medium, WHITE, room);
-            if (event.own && isFocused()) text(canvas, paint, "Hold OK when done, or to change it", 22, 133, 13, regular, dim(), room);
+            // On its days a holiday's name is thin and in the card's light colour.
+            float size = event.art != null ? 16 : 14;
+            paint.setTypeface(event.art != null ? light : medium);
+            paint.setTextSize(size);
+            boolean two = paint.measureText(name) > room && name.indexOf(' ') > 0;   // the last line stays level with the other cards'
+            lines(canvas, paint, name, 16, two ? 102 : 116, size, event.art != null ? light : medium, event.art != null ? GlassView.lift(color, 0.45f) : WHITE, room);
+            if (event.own && isFocused()) text(canvas, paint, "Hold OK to change", 16, 135, 12, regular, dim(), room);
             else text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
-                    + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, dim(), room);
+                    + next.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH), 16, 135, 12, regular, dim(), room);
             setContentDescription(title + ": " + name + ", " + next);
         }
     }
@@ -333,13 +358,13 @@ final class HomeCards extends ViewGroup {
             emoji(canvas, paint, "\uD83C\uDF88", width - 42, 12, 27, -10);
             emoji(canvas, paint, "\uD83C\uDF89", 4, 6, 30, -14);                         // party popper
         }
-        if (days <= 2) emoji(canvas, paint, "\uD83C\uDF82", width - 62, 82, 62, 0);      // cake
+        if (days <= 2) emoji(canvas, paint, "\uD83C\uDF82", width - 32, 62, 42, 0);      // cake
         if (days <= 1) {
             emoji(canvas, paint, "\uD83C\uDF81", width - 14, HEIGHT - 8, 32, 10);        // present
             emoji(canvas, paint, "\u2728", 6, HEIGHT - 6, 24, 0);                        // sparkles
         }
         if (days == 0) {
-            emoji(canvas, paint, "\uD83E\uDD73", width - 56, HEIGHT - 10, 28, -8);       // party face
+            emoji(canvas, paint, "\uD83E\uDD73", width - 40, HEIGHT - 10, 28, -8);       // party face
             emoji(canvas, paint, "\uD83C\uDF88", width - 72, 4, 22, 8);
             emoji(canvas, paint, "\uD83C\uDF8A", width * 0.4f, HEIGHT - 1, 24, -6);      // confetti ball
             emoji(canvas, paint, "\uD83C\uDF81", 34, HEIGHT - 1, 22, -8);
@@ -492,41 +517,43 @@ final class HomeCards extends ViewGroup {
 
         private void drawWords(Canvas canvas, float width) {
             canvas.scale(SCALE * density, SCALE * density);
-            float room = width - 44;
+            float room = width - 32;
             if (picked != null) {
-                text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);
-                text(canvas, paint, picked.applicationLabel + "  ·  " + picked.mood, 22, 117, 13, medium, 0xFFFFB3D8, room);
-                text(canvas, paint, "OK spins again · Hold OK to play", 22, 135, 12, regular, dim(), room);
+                text(canvas, paint, picked.title, 16, 101, 15, medium, WHITE, room);
+                text(canvas, paint, picked.applicationLabel + " \u00B7 " + picked.mood, 16, 118, 12, medium, 0xFFFFB3D8, room);
+                text(canvas, paint, "OK spins \u00B7 Hold plays", 16, 135, 12, regular, dim(), room);
                 return;
             }
             if (evening != null) {
-                String top = "Tonight \u00B7 " + evening.applicationLabel;
+                // The hint only when it is of use.
+                String top = Roulette.this.isFocused() ? "Hold: Surprise Me" : "Tonight \u00B7 " + evening.applicationLabel;
                 paint.setTypeface(medium);
-                paint.setTextSize(12);
-                paint.setColor(0x99000000);
-                canvas.drawRoundRect(18, 17, 18 + paint.measureText(top) + 24, 39, 11, 11, paint);
-                text(canvas, paint, top, 30, 32.3f, 12, medium, WHITE, room);
+                paint.setTextSize(11);
+                paint.setColor(0xA6000000);
+                canvas.drawRoundRect(12, 13, 12 + Math.min(room - 12, paint.measureText(top)) + 20, 33, 10, 10, paint);
+                text(canvas, paint, top, 22, 27, 11, medium, WHITE, room - 12);
                 java.time.LocalTime now = java.time.LocalTime.now();
-                text(canvas, paint, evening.displayTitle(), 22, 100, 18, medium, WHITE, room);
-                text(canvas, paint, Tonight.words(Tonight.left(evening), now.getHour() * 60 + now.getMinute()), 22, 117, 13, medium, 0xFFFFB3D8, room);
-                text(canvas, paint, "OK plays \u00B7 Hold OK for Surprise Me", 22, 135, 12, regular, dim(), room);
+                int left = Tonight.left(evening);
+                text(canvas, paint, evening.displayTitle(), 16, 101, 15, medium, WHITE, room);
+                text(canvas, paint, Tonight.words(left), 16, 118, 12, medium, 0xFFFFB3D8, room);
+                text(canvas, paint, Tonight.ends(left, now.getHour() * 60 + now.getMinute()), 16, 135, 12, regular, dim(), room);
                 return;
             }
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, PINK, Roulette.this.isFocused());
-            text(canvas, paint, "Surprise Me", 22, 33, 14, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : GlassView.lift(PINK, GlassTint.solid ? 0.5f : 0.35f * GlassTint.amount), room);
+            text(canvas, paint, "Surprise Me", 16, 30, 13, medium, Roulette.this.isFocused() ? GlassView.lift(PINK, 0.6f) : GlassView.lift(PINK, GlassTint.solid ? 0.5f : 0.35f * GlassTint.amount), room);
             if (turn >= 0 && shown != null) {
-                text(canvas, paint, shown.title, 22, 86, 24, regular, WHITE, room);
-                text(canvas, paint, shown.applicationLabel + "  ·  " + shown.mood, 22, 108, 13, regular, dim(), room);
+                boolean two = lines(canvas, paint, shown.title, 16, 80, 18, regular, WHITE, room);
+                text(canvas, paint, shown.applicationLabel + " \u00B7 " + shown.mood, 16, two ? 122 : 102, 12, regular, dim(), room);
                 return;
             }
             canvas.save();
-            canvas.translate(22, 50);
+            canvas.translate(16, 44);
             canvas.scale(0.42f, 0.42f);
             dice.setBounds(0, 0, 100, 100);
             dice.draw(canvas);
             canvas.restore();
-            text(canvas, paint, pool.isEmpty() ? "Nothing to pick yet" : "Can't decide?", 76, 78, 20, regular, WHITE, width - 98);
-            text(canvas, paint, pool.isEmpty() ? "No streaming app found" : "OK picks a film or series for you", 22, 120, 13, regular, dim(), room);
+            text(canvas, paint, pool.isEmpty() ? "Nothing yet" : "Can't decide?", 16, 114, 18, regular, WHITE, room);
+            text(canvas, paint, pool.isEmpty() ? "No app found" : "OK picks for you", 16, 134, 12, regular, dim(), room);
         }
     }
 }

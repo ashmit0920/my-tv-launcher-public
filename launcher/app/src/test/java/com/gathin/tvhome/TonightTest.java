@@ -30,8 +30,10 @@ public class TonightTest {
     }
 
     @Test public void words() {
-        assertEquals("25 min left \u00B7 Ends 10:45 PM", Tonight.words(25, 22 * 60 + 20));
-        assertEquals("1 h 5 min left \u00B7 Ends 12:35 AM", Tonight.words(65, 23 * 60 + 30));
-        assertEquals("2 h left \u00B7 Ends 10:00 PM", Tonight.words(120, 20 * 60));
+        assertEquals("25 min left", Tonight.words(25));
+        assertEquals("1 h 5 min left", Tonight.words(65));
+        assertEquals("2 h left", Tonight.words(120));
+        assertEquals("Ends 10:45 PM", Tonight.ends(25, 22 * 60 + 20));
+        assertEquals("Ends 12:35 AM", Tonight.ends(65, 23 * 60 + 30));
     }
 }

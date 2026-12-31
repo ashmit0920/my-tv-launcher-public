@@ -48,8 +48,11 @@ final class Tonight {
         return (int) Math.ceil((item.durationMillis - item.lastPlaybackPositionMillis) / 60_000.0);
     }
 
-    static String words(int left, int minuteNow) {
-        String time = left < 60 ? left + " min" : left / 60 + " h" + (left % 60 == 0 ? "" : " " + left % 60 + " min");
-        return time + " left \u00B7 Ends " + DayNight.time((minuteNow + left) % 1440);
+    static String words(int left) {
+        return (left < 60 ? left + " min" : left / 60 + " h" + (left % 60 == 0 ? "" : " " + left % 60 + " min")) + " left";
+    }
+
+    static String ends(int left, int minuteNow) {
+        return "Ends " + DayNight.time((minuteNow + left) % 1440);
     }
 }

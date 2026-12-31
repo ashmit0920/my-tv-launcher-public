@@ -107,7 +107,7 @@ public class WeatherTest {
         double[] warm = new double[30];
         Weather dry = new Weather(0, warm, code, day);
         org.junit.Assert.assertNull(dry.alert(0, 120, utc));
-        org.junit.Assert.assertEquals("Bad air, keep windows shut", dry.alert(0, 300, utc));
+        org.junit.Assert.assertEquals("Bad air, shut windows", dry.alert(0, 300, utc));
         code[4] = code[5] = 61;
         org.junit.Assert.assertEquals("Rain at 4 AM", dry.alert(0, 400, utc));
         org.junit.Assert.assertEquals("Rain until 6 AM", dry.alert(4 * Weather.HOUR, 0, utc));

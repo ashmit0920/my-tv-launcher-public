@@ -3387,6 +3387,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override public void onFooterButton(int id) {
         if (id == R.id.btnFooterSettings) {
             startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
+        } else if (id == R.id.btnFooterArrange) {
+            toggleReorder();
         } else if (id == R.id.btnFooterWallpaper) {
             showWallpapers();
         }

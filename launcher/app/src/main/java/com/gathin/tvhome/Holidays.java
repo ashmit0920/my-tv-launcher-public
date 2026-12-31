@@ -19,8 +19,6 @@ final class Holidays {
             + "1009 Dussehra|1015 Valmiki Jayanti|1018 Karwa Chauth|1027 Dhanteras|1029 Diwali|1030 Govardhan Puja|"
             + "1031 Bhai Dooj|1104 Chhath Puja|1114 Guru Nanak Jayanti|1225 Christmas";
     private static final Map<LocalDate, String> DAYS = new HashMap<>();
-    /** The other years' lists on this TV (HolidayLists). */
-    private static volatile Map<LocalDate, String> more = new HashMap<>();
 
     static {
         for (String entry : LIST.split("\\|")) {
@@ -32,41 +30,16 @@ final class Holidays {
     private Holidays() {
     }
 
-    /** Reads the years that were downloaded. */
-    static void load(java.io.File dir) {
-        Map<LocalDate, String> found = new HashMap<>();
-        for (int year : HolidayLists.YEARS) {
-            for (String line : Events.read(dir, HolidayLists.file(year)).split("\\R")) {
-                if (!line.matches("\\d{4} .+")) continue;
-                try {
-                    found.put(LocalDate.of(year, Integer.parseInt(line.substring(0, 2)), Integer.parseInt(line.substring(2, 4))), line.substring(5));
-                } catch (java.time.DateTimeException ignored) {
-                    // Not a day.
-                }
-            }
-        }
-        more = found;
-    }
-
-    /** How many days of this year are listed. */
-    static int count(int year) {
-        int count = 0;
-        for (LocalDate day : more.keySet()) if (day.getYear() == year) count++;
-        for (LocalDate day : DAYS.keySet()) if (day.getYear() == year) count++;
-        return count;
-    }
-
     /** The first holiday from this day on, itself included; null after the last one listed. */
     static LocalDate next(LocalDate day) {
         LocalDate next = null;
         for (LocalDate each : DAYS.keySet()) if (!each.isBefore(day) && (next == null || each.isBefore(next))) next = each;
-        for (LocalDate each : more.keySet()) if (!each.isBefore(day) && (next == null || each.isBefore(next))) next = each;
         return Birthdays.first(next, Events.next(day, true));
     }
 
     /** What the day is, or null. */
     static String on(LocalDate day) {
         String own = Events.names(Events.on(day, true));
-        return Birthdays.join(DAYS.containsKey(day) ? DAYS.get(day) : more.get(day), own.isEmpty() ? null : own);
+        return Birthdays.join(DAYS.get(day), own.isEmpty() ? null : own);
     }
 }

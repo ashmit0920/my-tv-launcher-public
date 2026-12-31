@@ -100,7 +100,6 @@ final class CalendarView extends View {
         java.io.File dir = Config.dir(context);
         Birthdays.load(dir);
         Events.load(dir);
-        Holidays.load(dir);
     }
 
     private static Dialog show(Context context, Bitmap behind) {
@@ -189,7 +188,6 @@ final class CalendarView extends View {
 
     @Override public boolean onKeyLongPress(int key, KeyEvent event) {
         if (month) CalendarMenu.day(getContext(), at, this::changed);
-        else CalendarMenu.lists(getContext(), this::changed);
         return true;
     }
 

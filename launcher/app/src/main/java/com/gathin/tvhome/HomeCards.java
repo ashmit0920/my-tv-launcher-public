@@ -117,7 +117,35 @@ final class HomeCards extends ViewGroup {
     }
 
     private int colorOf(View card) {
-        return card == weather ? BLUE : card == roulette ? PINK : Birthdays.soon(LocalDate.now()) != null ? VIOLET : ORANGE;
+        return card == weather ? BLUE : card == roulette ? PINK : Next.from(LocalDate.now()).color;
+    }
+
+    /** What the third card is about: a birthday or event of the next days, else the next holiday. */
+    private static final class Next {
+        final LocalDate day;
+        final String title, name;
+        final int color;
+        final boolean birthday;
+
+        private Next(LocalDate day, String title, String name, int color, boolean birthday) {
+            this.day = day;
+            this.title = title;
+            this.name = name;
+            this.color = color;
+            this.birthday = birthday;
+        }
+
+        static Next from(LocalDate today) {
+            LocalDate birthday = Birthdays.soon(today), holiday = Holidays.next(today), event = Events.next(today, false);
+            if (event != null && (event.isAfter(today.plusDays(5)) || holiday != null && !event.isBefore(holiday))) event = null;
+            if (birthday != null && (event == null || !event.isBefore(birthday)))
+                return new Next(birthday, birthday.equals(today) ? "Happy Birthday!" : "Next Birthday", Birthdays.on(birthday), VIOLET, true);
+            if (event != null) {
+                Events.Event first = Events.on(event, false).get(0);
+                return new Next(event, event.equals(today) ? first.tag : "Next " + first.tag, Events.names(Events.on(event, false)), Events.color(first.tag), false);
+            }
+            return new Next(holiday, "Next Holiday", holiday == null ? "" : Holidays.on(holiday), ORANGE, false);
+        }
     }
 
     private void setOpened(boolean opened) {
@@ -210,16 +238,18 @@ final class HomeCards extends ViewGroup {
 
         Holiday(Context context) {
             super(context);
-            Birthdays.load(Config.dir(context));
+            CalendarView.load(context);
             setOnClickListener(v -> listener.onCalendar());
         }
 
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(density, density);
             float width = getWidth() / density, room = width - 44;
-            LocalDate today = LocalDate.now(), birthday = Birthdays.soon(today), next = birthday != null ? birthday : Holidays.next(today);
-            String title = birthday == null ? "Next Holiday" : birthday.equals(today) ? "Happy Birthday!" : "Next Birthday";
-            int color = birthday != null ? VIOLET : ORANGE;
+            LocalDate today = LocalDate.now();
+            Next event = Next.from(today);
+            LocalDate next = event.day, birthday = event.birthday ? next : null;
+            String title = event.title;
+            int color = event.color;
             WeatherStrip.glass(canvas, paint, width, HEIGHT, ROUND, color, isFocused() || birthday != null);
             if (birthday != null) decorate(canvas, width, (int) ChronoUnit.DAYS.between(today, birthday));
             text(canvas, paint, title, 22, 33, 14, medium, isFocused() || birthday != null ? GlassView.lift(color, 0.6f) : GlassView.lift(color, 0.35f * GlassTint.amount), room);
@@ -231,7 +261,7 @@ final class HomeCards extends ViewGroup {
             String big = days == 0 ? "Today" : Long.toString(days);
             text(canvas, paint, big, 20, 90, 56, thin, WHITE, room);
             if (days > 0) text(canvas, paint, days == 1 ? "day to go" : "days to go", 20 + paint.measureText(big) + 12, 90, 16, regular, dim(), room);
-            String name = (birthday != null ? Birthdays.on(next) : Holidays.on(next)).replace("*", "");
+            String name = event.name.replace("*", "");
             text(canvas, paint, name, 22, 114, 15, medium, WHITE, room);
             text(canvas, paint, next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + ", " + next.getDayOfMonth() + " "
                     + next.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH), 22, 133, 13, regular, dim(), room);

@@ -42,6 +42,37 @@ final class Birthdays {
         return found;
     }
 
+    /** The names of this day, as they stand in the file. */
+    static java.util.List<String> names(File dir, LocalDate day) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String line : Events.read(dir, FILE_NAME).split("\\R")) {
+            if (parse(line).containsKey(MonthDay.from(day))) names.add(line.trim().split("[-/\\s]+", 3)[2]);
+        }
+        return names;
+    }
+
+    static boolean add(File dir, LocalDate day, String name) {
+        String text = Events.read(dir, FILE_NAME);
+        if (!text.isEmpty() && !text.endsWith("\n")) text += "\n";
+        return keep(dir, text + String.format(java.util.Locale.US, "%02d-%02d %s\n", day.getDayOfMonth(), day.getMonthValue(), name));
+    }
+
+    static boolean remove(File dir, LocalDate day, String name) {
+        StringBuilder text = new StringBuilder();
+        boolean gone = false;
+        for (String line : Events.read(dir, FILE_NAME).split("\\R")) {
+            if (!gone && parse(line).containsKey(MonthDay.from(day)) && line.trim().split("[-/\\s]+", 3)[2].equals(name)) gone = true;
+            else if (!line.isEmpty()) text.append(line).append('\n');
+        }
+        return gone && keep(dir, text.toString());
+    }
+
+    private static boolean keep(File dir, String text) {
+        if (!Events.write(dir, FILE_NAME, text)) return false;
+        days = parse(text);
+        return true;
+    }
+
     static boolean any() {
         return !days.isEmpty();
     }
@@ -51,10 +82,13 @@ final class Birthdays {
         return days.get(MonthDay.from(day));
     }
 
-    /** The first birthday or holiday from this day on, itself included; null when there is none. */
+    /** The first birthday, holiday or event from this day on, itself included; null when there is none. */
     static LocalDate nextEvent(LocalDate day) {
-        LocalDate holiday = Holidays.next(day), birthday = next(day);
-        return holiday == null || birthday != null && birthday.isBefore(holiday) ? birthday : holiday;
+        return first(first(next(day), Holidays.next(day)), Events.next(day, false));
+    }
+
+    static LocalDate first(LocalDate one, LocalDate other) {
+        return one == null || other != null && other.isBefore(one) ? other : one;
     }
 
     /** The first birthday from this day on, itself included, or null. */
@@ -76,7 +110,11 @@ final class Birthdays {
 
     /** What the day is, birthday first, or null. */
     static String event(LocalDate day) {
-        String birthday = on(day), holiday = Holidays.on(day);
-        return birthday == null ? holiday : holiday == null ? birthday : birthday + ", " + holiday;
+        String own = Events.names(Events.on(day, false));
+        return join(join(on(day), Holidays.on(day)), own.isEmpty() ? null : own);
+    }
+
+    static String join(String one, String other) {
+        return one == null ? other : other == null ? one : one + ", " + other;
     }
 }

@@ -34,11 +34,12 @@ final class Holidays {
     static LocalDate next(LocalDate day) {
         LocalDate next = null;
         for (LocalDate each : DAYS.keySet()) if (!each.isBefore(day) && (next == null || each.isBefore(next))) next = each;
-        return next;
+        return Birthdays.first(next, Events.next(day, true));
     }
 
     /** What the day is, or null. */
     static String on(LocalDate day) {
-        return DAYS.get(day);
+        String own = Events.names(Events.on(day, true));
+        return Birthdays.join(DAYS.get(day), own.isEmpty() ? null : own);
     }
 }

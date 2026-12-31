@@ -3013,6 +3013,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** The weather's strip, or the three cards. */
     private View overDock;
 
+    private void openCalendar() {
+        CalendarView.open(this, dialog -> {
+            calendar = dialog;
+            dialog.setOnDismissListener(d -> {
+                if (homeCards != null) homeCards.tick();   // something may be new
+            });
+        });
+    }
+
     private HomeCards.Listener cardsListener() {
         return new HomeCards.Listener() {
             @Override public void onCardFocused(View card, float radius, int color) {
@@ -3033,7 +3042,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
 
             @Override public void onCalendar() {
-                CalendarView.open(MainActivity.this, dialog -> calendar = dialog);
+                openCalendar();
             }
         };
     }
@@ -4585,8 +4594,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
         // Once the menu has closed and Home has the focus again: its picture is what the calendar blurs.
-        addSettingsMenuRow(rows, popup, R.string.calendar, () -> root.postDelayed(
-                () -> CalendarView.open(this, dialog -> calendar = dialog), 80));
+        addSettingsMenuRow(rows, popup, R.string.calendar, () -> root.postDelayed(this::openCalendar, 80));
         if (!launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> startActivityForResult(
                 new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
         // Firmware that ships its own settings app next to the AOSP one (Xiaomi China is one): the

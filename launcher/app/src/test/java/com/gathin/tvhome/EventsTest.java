@@ -1,0 +1,73 @@
+package com.gathin.tvhome;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.MonthDay;
+import java.util.Arrays;
+
+public class EventsTest {
+    private File dir;
+
+    @Before public void folder() throws Exception {
+        dir = Files.createTempDirectory("events").toFile();
+        Events.load(dir);
+        Birthdays.load(dir);
+    }
+
+    @After public void clean() {
+        for (File file : dir.listFiles()) file.delete();
+        dir.delete();
+        Events.load(null);
+        Birthdays.load(null);
+    }
+
+    @Test public void keepsWhatWasAdded() {
+        LocalDate day = LocalDate.of(2027, 3, 24);
+        assertTrue(Events.add(dir, new Events.Event(MonthDay.from(day), 0, "Anniversary", "Asha & Ravi")));
+        assertTrue(Events.add(dir, new Events.Event(MonthDay.of(6, 2), 2027, "Trip", "Goa")));
+        Events.load(dir);
+        assertEquals(Arrays.asList("Anniversary", "Trip"), Events.tags());
+        assertEquals("Asha & Ravi", Birthdays.event(day));
+        assertEquals("Asha & Ravi", Birthdays.event(day.plusYears(3)));
+        assertEquals("Goa", Birthdays.event(LocalDate.of(2027, 6, 2)));
+        assertNull(Birthdays.event(LocalDate.of(2028, 6, 2)));
+        assertEquals(LocalDate.of(2028, 3, 24), Events.next(LocalDate.of(2027, 6, 3), false));
+        assertTrue(Events.remove(dir, Events.on(day, false).get(0)));
+        Events.load(dir);
+        assertNull(Birthdays.event(day));
+    }
+
+    @Test public void anOwnHolidayIsAHoliday() {
+        LocalDate day = LocalDate.of(2027, 1, 5);
+        assertTrue(Events.add(dir, new Events.Event(MonthDay.from(day), 2027, Events.HOLIDAY, "Office off")));
+        assertEquals("Office off", Holidays.on(day));
+        assertEquals(day, Holidays.next(LocalDate.of(2027, 1, 2)));
+        assertTrue(Events.tags().isEmpty());
+        assertTrue(Events.on(day, false).isEmpty());
+    }
+
+    @Test public void birthdaysWithTheRemote() {
+        LocalDate day = LocalDate.of(2027, 7, 9);
+        assertTrue(Birthdays.add(dir, day, "Asha"));
+        assertTrue(Birthdays.add(dir, day, "Ravi Kumar"));
+        assertEquals("Asha's Birthday, Ravi Kumar's Birthday", Birthdays.on(day));
+        assertEquals(Arrays.asList("Asha", "Ravi Kumar"), Birthdays.names(dir, day));
+        assertTrue(Birthdays.remove(dir, day, "Asha"));
+        Birthdays.load(dir);
+        assertEquals("Ravi Kumar's Birthday", Birthdays.on(day));
+    }
+
+    @Test public void brokenLinesAreLeftOut() {
+        assertEquals(1, Events.parse("nonsense\n40-01 | A | B\n01-02 | | B\n01-02 | A | B | C\n").size());
+        assertEquals("a b", RemoteMenu.clean(" a|\nb "));
+    }
+}

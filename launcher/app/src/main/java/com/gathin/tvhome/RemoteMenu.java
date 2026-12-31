@@ -38,6 +38,9 @@ final class RemoteMenu extends Dialog {
         android.widget.ScrollView scroll = new android.widget.ScrollView(context);   // for more rows than fit
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFocusable(false);
+        panel.setBackground(null);   // the glass stays still while the rows move
+        scroll.setBackgroundResource(R.drawable.glass_panel);
+        scroll.setClipToOutline(true);
         scroll.addView(panel);
         setContentView(page(context, scroll, density));
         ((FrameLayout.LayoutParams) scroll.getLayoutParams()).setMargins(0, Math.round(30 * density), 0, Math.round(30 * density));
@@ -77,7 +80,14 @@ final class RemoteMenu extends Dialog {
      * @param turn  for left (-1) and right (1); null when there is nothing to turn
      */
     RemoteMenu row(CharSequence label, Supplier<String> value, Runnable ok, IntConsumer turn) {
-        View row = getLayoutInflater().inflate(R.layout.item_input, panel, false);
+        line(panel, density, label, value, ok, turn, values, this::refresh);
+        return this;
+    }
+
+    /** One such row at the end of any list; what keeps its value fresh goes into values. */
+    static View line(LinearLayout panel, float density, CharSequence label, Supplier<String> value, Runnable ok, IntConsumer turn,
+                     List<Runnable> values, Runnable refresh) {
+        View row = android.view.LayoutInflater.from(panel.getContext()).inflate(R.layout.item_input, panel, false);
         row.findViewById(R.id.icon).setVisibility(View.GONE);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         TextView name = row.findViewById(R.id.title), status = row.findViewById(R.id.status);
@@ -95,7 +105,7 @@ final class RemoteMenu extends Dialog {
         Runnable act = ok != null ? ok : () -> turn.accept(1);
         row.setOnClickListener(v -> {
             act.run();
-            refresh();
+            refresh.run();
         });
         boolean[] pressed = {false};   // the key that opened the menu may still be down
         row.setOnKeyListener((v, key, event) -> {
@@ -103,7 +113,7 @@ final class RemoteMenu extends Dialog {
             if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 if (down && turn != null) {
                     turn.accept(key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
-                    refresh();
+                    refresh.run();
                 }
                 return true;
             }
@@ -117,7 +127,7 @@ final class RemoteMenu extends Dialog {
             return true;
         });
         panel.addView(row);
-        return this;
+        return row;
     }
 
     void refresh() {

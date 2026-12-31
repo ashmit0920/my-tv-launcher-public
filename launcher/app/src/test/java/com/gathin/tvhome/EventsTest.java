@@ -83,6 +83,9 @@ public class EventsTest {
         assertTrue(Events.on(day, false).isEmpty());
         assertEquals("Goa", Birthdays.event(LocalDate.of(2028, 8, 1)));
         assertEquals(31, CalendarMenu.turned(1, -1, 31));
+        assertEquals(3, LauncherSettingsActivity.step(0, -1, 4));
+        assertEquals(0, LauncherSettingsActivity.step(-1, 1, 4));
+        assertEquals("Misty Lake 2", LauncherSettingsActivity.tidy("04-misty-lake_2.jpg"));
         assertEquals(1, CalendarMenu.turned(12, 1, 12));
         assertEquals(29, CalendarMenu.days(2, 0));
         assertEquals(28, CalendarMenu.days(2, 2027));

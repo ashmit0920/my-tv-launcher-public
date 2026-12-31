@@ -54,15 +54,30 @@ final class Birthdays {
     static boolean add(File dir, LocalDate day, String name) {
         String text = Events.read(dir, FILE_NAME);
         if (!text.isEmpty() && !text.endsWith("\n")) text += "\n";
-        return keep(dir, text + String.format(java.util.Locale.US, "%02d-%02d %s\n", day.getDayOfMonth(), day.getMonthValue(), name));
+        return keep(dir, text + line(MonthDay.from(day), name) + "\n");
     }
 
     static boolean remove(File dir, LocalDate day, String name) {
+        return swap(dir, day, name, null);
+    }
+
+    static boolean change(File dir, LocalDate day, String name, MonthDay newDay, String newName) {
+        return swap(dir, day, name, line(newDay, newName));
+    }
+
+    private static String line(MonthDay day, String name) {
+        return String.format(java.util.Locale.US, "%02d-%02d %s", day.getDayOfMonth(), day.getMonthValue(), name);
+    }
+
+    /** Another line for this one, or none when null. */
+    private static boolean swap(File dir, LocalDate day, String name, String fresh) {
         StringBuilder text = new StringBuilder();
         boolean gone = false;
         for (String line : Events.read(dir, FILE_NAME).split("\\R")) {
-            if (!gone && parse(line).containsKey(MonthDay.from(day)) && line.trim().split("[-/\\s]+", 3)[2].equals(name)) gone = true;
-            else if (!line.isEmpty()) text.append(line).append('\n');
+            if (!gone && parse(line).containsKey(MonthDay.from(day)) && line.trim().split("[-/\\s]+", 3)[2].equals(name)) {
+                gone = true;
+                if (fresh != null) text.append(fresh).append('\n');
+            } else if (!line.isEmpty()) text.append(line).append('\n');
         }
         return gone && keep(dir, text.toString());
     }

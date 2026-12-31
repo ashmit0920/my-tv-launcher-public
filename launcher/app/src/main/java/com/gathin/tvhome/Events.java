@@ -117,6 +117,15 @@ final class Events {
         return keep(dir, fewer);
     }
 
+    /** The new one stands where the old one did. */
+    static boolean change(File dir, Event old, Event fresh) {
+        List<Event> events = new ArrayList<>(all);
+        int at = events.indexOf(old);
+        if (at < 0) return false;
+        events.set(at, fresh);
+        return keep(dir, events);
+    }
+
     private static boolean keep(File dir, List<Event> events) {
         StringBuilder text = new StringBuilder();
         for (Event event : events) text.append(event.line()).append('\n');

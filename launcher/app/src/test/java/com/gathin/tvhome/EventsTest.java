@@ -66,6 +66,28 @@ public class EventsTest {
         assertEquals("Ravi Kumar's Birthday", Birthdays.on(day));
     }
 
+    @Test public void whatIsThereCanBeChanged() {
+        LocalDate day = LocalDate.of(2027, 7, 9);
+        assertTrue(Birthdays.add(dir, day, "Asha"));
+        assertTrue(Birthdays.add(dir, day, "Ravi"));
+        assertTrue(Birthdays.change(dir, day, "Asha", MonthDay.of(7, 12), "Asha"));
+        assertTrue(Birthdays.change(dir, day, "Ravi", MonthDay.of(7, 9), "Ravi Kumar"));
+        Birthdays.load(dir);
+        assertEquals("Asha's Birthday", Birthdays.on(LocalDate.of(2027, 7, 12)));
+        assertEquals("Ravi Kumar's Birthday", Birthdays.on(day));
+        assertEquals(false, Birthdays.change(dir, day, "Nobody", MonthDay.of(1, 1), "Nobody"));
+        assertTrue(Events.add(dir, new Events.Event(MonthDay.from(day), 2027, "Trip", "Goa")));
+        Events.Event trip = Events.on(day, false).get(0);
+        assertTrue(Events.change(dir, trip, new Events.Event(MonthDay.of(8, 1), 2028, "Trip", "Goa")));
+        Events.load(dir);
+        assertTrue(Events.on(day, false).isEmpty());
+        assertEquals("Goa", Birthdays.event(LocalDate.of(2028, 8, 1)));
+        assertEquals(31, CalendarMenu.turned(1, -1, 31));
+        assertEquals(1, CalendarMenu.turned(12, 1, 12));
+        assertEquals(29, CalendarMenu.days(2, 0));
+        assertEquals(28, CalendarMenu.days(2, 2027));
+    }
+
     @Test public void brokenLinesAreLeftOut() {
         assertEquals(1, Events.parse("nonsense\n40-01 | A | B\n01-02 | | B\n01-02 | A | B | C\n").size());
         assertEquals("a b", RemoteMenu.clean(" a|\nb "));

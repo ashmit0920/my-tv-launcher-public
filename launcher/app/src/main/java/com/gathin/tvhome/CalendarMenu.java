@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
-/** Holding OK on a day of the calendar: a new birthday, holiday or event there, or one of the owner's own taken away. */
+/** Holding OK on a day of the calendar: a new birthday, holiday or event there, or one of the owner's own changed or taken away. */
 final class CalendarMenu {
     private static final int LONGEST_TAG = 14;
 
@@ -29,15 +29,55 @@ final class CalendarMenu {
             else years(context, day, year -> add(context, dir, day, year, tag.equalsIgnoreCase(Events.HOLIDAY) ? Events.HOLIDAY : tag, name, changed));
         })));
         for (String name : Birthdays.names(dir, day)) {
-            menu.row("Remove " + name + "'s Birthday", () -> RemoteMenu.sure(context, "Remove " + name + "'s Birthday?",
+            MonthDay on = MonthDay.from(day);
+            menu.row("Edit " + name + "'s Birthday", () -> edit(context, name + "'s Birthday", name, on, 0,
+                    fresh -> said(context, Birthdays.change(dir, day, name, on, fresh), "Changed", changed),
+                    (date, year) -> said(context, Birthdays.change(dir, day, name, date, name), "Changed", changed),
                     () -> said(context, Birthdays.remove(dir, day, name), "Removed", changed)));
         }
         for (boolean holiday : new boolean[] {true, false}) {
             for (Events.Event event : Events.on(day, holiday)) {
-                menu.row("Remove " + event.name, () -> RemoteMenu.sure(context, "Remove " + event.name + "?", () -> said(context, Events.remove(dir, event), "Removed", changed)));
+                menu.row("Edit " + event.name, () -> edit(context, event.name, event.name, event.day, event.year,
+                        fresh -> said(context, Events.change(dir, event, new Events.Event(event.day, event.year, event.tag, fresh)), "Changed", changed),
+                        (date, year) -> said(context, Events.change(dir, event, new Events.Event(date, year, event.tag, event.name)), "Changed", changed),
+                        () -> said(context, Events.remove(dir, event), "Removed", changed)));
             }
         }
         menu.open();
+    }
+
+    private static void edit(Context context, String title, String name, MonthDay on, int year, java.util.function.Consumer<String> named,
+                             java.util.function.ObjIntConsumer<MonthDay> moved, Runnable removed) {
+        new RemoteMenu(context, title)
+                .row("Change Name", () -> RemoteMenu.type(context, "The new name", name, named))
+                .row("Change Date", () -> date(context, title, on, year, moved))
+                .row("Remove", () -> RemoteMenu.sure(context, "Remove " + title + "?", removed)).open();
+    }
+
+    /** Left and right turn the day and the month, and the year of what happens only once. */
+    private static void date(Context context, String title, MonthDay on, int once, java.util.function.ObjIntConsumer<MonthDay> moved) {
+        int[] at = {on.getDayOfMonth(), on.getMonthValue(), once};
+        RemoteMenu menu = new RemoteMenu(context, title + "  \u00B7  left and right change it");
+        menu.row("Day", () -> "" + at[0], null, by -> at[0] = turned(at[0], by, days(at[1], at[2])));
+        menu.row("Month", () -> java.time.Month.of(at[1]).getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH), null, by -> {
+            at[1] = turned(at[1], by, 12);
+            at[0] = Math.min(at[0], days(at[1], at[2]));
+        });
+        if (once != 0) menu.row("Year", () -> "" + at[2], null, by -> {
+            at[2] = Math.max(2026, Math.min(2099, at[2] + by));
+            at[0] = Math.min(at[0], days(at[1], at[2]));
+        });
+        menu.row("Save", () -> moved.accept(MonthDay.of(at[1], at[0]), at[2])).open();
+    }
+
+    /** From 1 to the last and round again. */
+    static int turned(int now, int by, int last) {
+        return Math.floorMod(now - 1 + by, last) + 1;
+    }
+
+    /** @param year 0 for every year, when 29 February counts */
+    static int days(int month, int year) {
+        return year == 0 ? java.time.Month.of(month).maxLength() : java.time.YearMonth.of(year, month).lengthOfMonth();
     }
 
     private static void add(Context context, File dir, LocalDate day, int year, String tag, String name, Runnable changed) {

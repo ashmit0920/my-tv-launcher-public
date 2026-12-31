@@ -113,7 +113,7 @@
     <string name="app_library">App Library</string>
     <string name="calendar">Calendar</string>
     <string name="calendar_year_hint">Arrows pick a month  ·  OK opens it  ·  Back closes</string>
-    <string name="calendar_month_hint">Arrows pick a day  ·  OK shows the year  ·  Hold OK to add or remove</string>
+    <string name="calendar_month_hint">Arrows pick a day  ·  OK shows the year  ·  Hold OK to add or edit</string>
     <string name="calendar_today">Today</string>
     <string name="wallpaper_button">Wallpaper</string>
     <string name="wallpaper_hint">OK sets it  ·  Back keeps the old one</string>

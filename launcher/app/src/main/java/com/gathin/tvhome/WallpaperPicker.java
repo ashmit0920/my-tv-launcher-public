@@ -161,12 +161,25 @@ final class WallpaperPicker extends Dialog {
     /** With day and night on, a picture is for one of them. */
     private void useFor(File picture) {
         new RemoteMenu(getContext(), "Use " + caption(picture.getName()) + " for")
-                .row("Day", () -> use(DayNight.DAY, picture))
-                .row("Night", () -> use(DayNight.NIGHT, picture))
-                .row("Both, all day long", () -> {
+                .row("Every day", () -> use(DayNight.DAY, picture))
+                .row("Every night", () -> use(DayNight.NIGHT, picture))
+                .row("Day and night", () -> {
                     choices.edit().putBoolean(DayNight.ON, false).apply();
                     pick(picture);
-                }).open();
+                })
+                .row("None, Back to Random", this::random).open();
+    }
+
+    /** Auto Change: no picture is fixed any more. With day and night on they stay on, each with a new random picture. */
+    private void random() {
+        DayNight.fix(choices, DayNight.DAY, null);
+        DayNight.fix(choices, DayNight.NIGHT, null);
+        if (!DayNight.on(choices)) {
+            pick(null);
+            return;
+        }
+        DayNight.clear(choices.edit()).apply();
+        dismiss();
     }
 
     private void use(String which, File picture) {
@@ -251,7 +264,8 @@ final class WallpaperPicker extends Dialog {
             if (picture != null) preview(picture);
         });
         card.setOnClickListener(v -> {
-            if (picture != null && DayNight.on(choices)) useFor(picture);
+            if (picture == null) random();
+            else if (DayNight.on(choices)) useFor(picture);
             else pick(picture);
         });
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(WIDTH), dp(HEIGHT));

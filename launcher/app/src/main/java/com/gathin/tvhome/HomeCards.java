@@ -149,7 +149,7 @@ final class HomeCards extends ViewGroup {
                 return new Next(event, event.equals(today) ? first.tag : "Next " + first.tag, Events.names(Events.on(event, false)), Events.color(first.tag), false);
             }
             HolidayArt art = near ? HolidayArt.of(Holidays.on(holiday)) : null;
-            Next next = new Next(holiday, near && holiday.equals(today) ? "Holiday" : "Next Holiday", holiday == null ? "" : Holidays.on(holiday), art == null ? ORANGE : art.color, false);
+            Next next = new Next(holiday, near && holiday.equals(today) ? art != null && art.words != null ? art.words : "Today" : "Next Holiday", holiday == null ? "" : Holidays.on(holiday), art == null ? ORANGE : art.color, false);
             next.art = art;
             return next;
         }

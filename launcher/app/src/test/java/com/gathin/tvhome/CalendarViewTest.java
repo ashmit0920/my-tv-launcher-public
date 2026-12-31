@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.view.KeyEvent;
 
@@ -28,9 +29,10 @@ public class CalendarViewTest {
 
     @Test public void nextHoliday() {
         assertEquals(LocalDate.of(2027, 1, 1), Holidays.next(LocalDate.of(2026, 12, 30)));
+        assertEquals(LocalDate.of(2028, 1, 1), Holidays.next(LocalDate.of(2027, 12, 26)));
         assertEquals(LocalDate.of(2027, 1, 26), Holidays.next(LocalDate.of(2027, 1, 26)));
-        assertEquals(LocalDate.of(2027, 2, 11), Holidays.next(LocalDate.of(2027, 1, 27)));
-        assertNull(Holidays.next(LocalDate.of(2027, 12, 26)));
+        assertEquals(LocalDate.of(2027, 2, 7), Holidays.next(LocalDate.of(2027, 1, 27)));
+        assertNull(Holidays.next(LocalDate.of(2030, 12, 26)));
     }
 
     @Test public void birthdays() {
@@ -59,6 +61,12 @@ public class CalendarViewTest {
         assertEquals("Republic Day", Holidays.on(LocalDate.of(2027, 1, 26)));
         assertNull(Holidays.on(LocalDate.of(2027, 1, 27)));
         assertNull(Holidays.on(LocalDate.of(2028, 10, 29)));
+        assertEquals("Diwali", Holidays.on(LocalDate.of(2026, 11, 8)));
+        assertEquals("Diwali", Holidays.on(LocalDate.of(2028, 10, 17)));
+        assertEquals("Diwali", Holidays.on(LocalDate.of(2029, 11, 5)));
+        assertEquals("Diwali", Holidays.on(LocalDate.of(2030, 10, 26)));
+        assertEquals("Vasant Panchami, Promise Day", Holidays.on(LocalDate.of(2027, 2, 11)));
+        for (int year = 2026; year <= 2030; year++) for (int day = 7; day <= 15; day++) assertTrue(Holidays.on(LocalDate.of(year, 2, day)).contains(" Day"));
     }
 
     @Test public void blurKeepsAPlainColourAndTurnsThePicture() {

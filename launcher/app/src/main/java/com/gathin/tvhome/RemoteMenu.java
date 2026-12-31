@@ -140,6 +140,8 @@ final class RemoteMenu extends Dialog {
 
     /** The TV's keyboard for a few words; nothing happens when they are left empty. */
     static void type(Context context, String title, String now, Consumer<String> done) {
+        Activity activity = activity(context);
+        if (activity != null && (activity.isFinishing() || activity.isDestroyed())) return;
         float density = context.getResources().getDisplayMetrics().density;
         Dialog dialog = new Dialog(context, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
         LinearLayout panel = panel(context, density, title);
@@ -162,8 +164,11 @@ final class RemoteMenu extends Dialog {
         field.setOnEditorActionListener((v, action, event) -> {
             if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) return true;
             String words = clean(field.getText().toString());
+            // The keyboard closes itself on its tick but the TV still counts it as open, and would not show it for a
+            // next question: put away properly, and what comes next waits until it is gone.
+            context.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(field.getWindowToken(), 0);
             dialog.dismiss();
-            if (!words.isEmpty()) done.accept(words);
+            if (!words.isEmpty()) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> done.accept(words), 400);
             return true;
         });
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -177,10 +182,6 @@ final class RemoteMenu extends Dialog {
         track(dialog);
         dialog.show();
         field.requestFocus();
-        // A question right after another: the first one's keyboard, still going away, takes this one's with it.
-        field.postDelayed(() -> {
-            if (dialog.isShowing()) context.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(field, 0);
-        }, 350);
     }
 
     /** One line, and without the sign that parts the calendar's own files. */

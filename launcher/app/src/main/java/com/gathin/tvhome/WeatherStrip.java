@@ -310,12 +310,12 @@ final class WeatherStrip extends View {
             fit(canvas, alert, 29, 115, 12, medium, seen | 0xFFE07A, room - 13);
         }
         if (alert != null) postInvalidateDelayed(Math.max(16, Weather.steady(clock)));
-        if (index >= 0) capsule(canvas, "AQI " + index + " · " + Air.words(index), width - 14, 15, Air.color(index), true);
+        if (index >= 0) capsule(canvas, "AQI: " + index + " · " + Air.words(index), width - 14, 15, Air.color(index), true);
         if (air == null) return;
         int[] dust = air.dust(now);
         float left = 14;
         for (int i = 0; i < 2; i++) {
-            if (dust[i] >= 0) left += capsule(canvas, (i == 0 ? "PM2.5  " : "PM10  ") + dust[i], left, 122, Air.dustColor(dust[i], i == 0), false) + 6;
+            if (dust[i] >= 0) left += capsule(canvas, (i == 0 ? "PM2.5: " : "PM10: ") + dust[i], left, 122, Air.dustColor(dust[i], i == 0), false) + 6;
         }
     }
 

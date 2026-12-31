@@ -1,6 +1,6 @@
 # Every change, commit by commit
 
-The 150 commits made on top of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (from its commit `bd19f087`), oldest first. Each is one change, so that each can be undone alone. Start with [MY-TV.md](../MY-TV.md) for the whole picture.
+The 156 commits made on top of [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (from its commit `bd19f087`), oldest first. Each is one change, so that each can be undone alone. Start with [MY-TV.md](../MY-TV.md) for the whole picture.
 
 ```sh
 git show <commit>      # exactly what it changed
@@ -161,3 +161,9 @@ git revert <commit>    # undo it, keeping everything else
 | 148 | `a36a36154` | Cards | Home cards: the outer two a little further in | The outer two stand a little further in. |  |
 | 149 | `0b0ecb9f6` | Wi-Fi | Wi-Fi QR: says Scan to Connect | The QR code says Scan to Connect, and how. |  |
 | 150 | `2dec28e32` | Weather | Weather card: AQI, PM2.5 and PM10 in small capsules | The air quality index, PM2.5 and PM10 are small capsules, also in the closed card. |  |
+| 151 | `2d3879043` | Top bar | Top buttons: the capsule sits a little higher | The icons sit a little higher, level with the greeting and the clock. |  |
+| 152 | `68260004c` | Weather | Weather card: a colon in the AQI, PM2.5 and PM10 capsules | A colon in the three capsules. |  |
+| 153 | `8f8f06f93` | Surprise Me | Surprise Me: 2,800 titles, none twice before all have come, and more moods | Made for a list of thousands: read in the background, any title with the same chance, and none twice before all have come. New file `Deck.java`. In this repository the list is three examples. |  |
+| 154 | `5179de638` | Surprise Me | Surprise Me: OK plays the title on the card, holding OK always spins | OK plays the title on the card and holding OK spins, also in the evening. |  |
+| 155 | `174ffe3e4` | Dock | JioHotstar tile: hotstar in a lighter Raleway | A lighter font on the JioHotstar tile (a placeholder here). |  |
+| 156 | `91113d734` | Surprise Me | Surprise Me: wide pictures show whole, no sides cut off | Wide pictures show whole instead of losing their sides. |  |

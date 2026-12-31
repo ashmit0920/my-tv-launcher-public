@@ -12,7 +12,7 @@ the default and this launcher is opened from a button on the remote.
 | Part | How it works on the remote |
 |---|---|
 | Dock | One scrolling row of apps, four on the screen. Hold OK on an app to remove it from Home. Down goes to Continue Watching, Suggested, and then App Library, Arrange Apps, Wallpaper and Launcher Settings. |
-| Cards over the dock | Weather with the air quality (OK opens the full strip, OK again closes it), Surprise Me (OK picks a title, OK again picks another, hold OK to play it), Next Holiday (OK opens the calendar), which turns into a birthday card five days before a friend's birthday. |
+| Cards over the dock | Weather with the air quality (OK opens the full strip, OK again closes it), Surprise Me (OK picks a title and OK again plays it, hold OK to pick another; none comes twice before all have come), Next Holiday (OK opens the calendar), which turns into a birthday card five days before a friend's birthday. |
 | Tonight | From 8 PM the middle card is what was left half watched, with its end time. OK plays it, holding OK is Surprise Me. |
 | Sun and moon | OK swaps the day and night wallpaper. Hold OK for the sleep timer (30, 60 or 90 minutes) and the times of day and night. |
 | Calendar | Also in the Settings menu: hold OK on the gear. Arrows pick a day, OK switches between the day and the year. Birthdays, events and reminders are added and changed there. |
@@ -85,7 +85,7 @@ All in `launcher/app/src/main/java/com/gathin/tvhome/`, plain Java without a UI 
 |---|---|
 | `MainActivity.java` | The home screen: focus, the gliding highlight, rows, menus, the speech bubble's timing |
 | `Config.java` | Reads `config.json`; each key has a comment |
-| `HomeCards.java`, `Picks.java` | The three cards, and the titles |
+| `HomeCards.java`, `Picks.java`, `Deck.java` | The three cards, the titles, and their shuffled order |
 | `WeatherStrip.java`, `Weather.java`, `Air.java`, `WeatherSky.java` | The weather's download and drawing, its hours, the air quality index, and the moving sky |
 | `CalendarView.java`, `Holidays.java`, `Birthdays.java` | The calendar, the birthdays, and the holidays of 2026 to 2030. **Later years need a new list.** |
 | `HolidayArt.java` | What the third card wears on a holiday |

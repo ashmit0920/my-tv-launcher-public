@@ -180,8 +180,9 @@ final class WeatherStrip extends View {
         int hour = weather == null ? -1 : weather.at(now);
         if (hour < 0) return;
         ZoneId zone = ZoneId.systemDefault();
-        canvas.scale(density, density);
-        float width = getWidth() / density;
+        float scale = card ? HomeCards.SCALE * density : density;
+        canvas.scale(scale, scale);
+        float width = getWidth() / scale;
         paint.setTextAlign(Paint.Align.LEFT);
         if (!card) {
             glass(canvas, paint, width, HEIGHT, 30, WHITE, false);
@@ -189,7 +190,7 @@ final class WeatherStrip extends View {
             return;
         }
         glass(canvas, paint, width, HomeCards.HEIGHT, HomeCards.ROUND, HomeCards.BLUE, isFocused());
-        float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f;
+        float small = (HomeCards.WIDTH - 2 * HomeCards.GAP) / 3f / HomeCards.SCALE;
         WeatherSky.Kind kind = WeatherSky.kind(weather.code[hour], weather.day[hour], weather.lowSun(now));
         sky.draw(canvas, kind, weather.code[hour] == 2, width, HomeCards.HEIGHT, HomeCards.ROUND, moving ? now % 86_400_000 : 0);
         drawCard(canvas, small, now, hour, zone);
@@ -205,7 +206,7 @@ final class WeatherStrip extends View {
 
     /** What the open card adds: the one useful line, tomorrow from the evening on, the hours, and their temperatures as a curve. */
     private void drawHours(Canvas canvas, float small, long now, ZoneId zone) {
-        float left = small + 30, right = HomeCards.WIDTH - 24;
+        float left = small + 30, right = HomeCards.WIDTH / HomeCards.SCALE - 24;
         paint.setColor(0x33FFFFFF);
         canvas.drawRect(small + 6, 24, small + 7, HomeCards.HEIGHT - 24, paint);
         text(canvas, weather.line(now, zone), left, 33, 15, medium, WHITE);

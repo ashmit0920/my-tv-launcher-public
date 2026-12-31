@@ -44,6 +44,8 @@ final class HomeCards extends ViewGroup {
 
     /** In dp; the width is the dock's. */
     static final int WIDTH = 846, HEIGHT = 150, ROUND = 28, GAP = 14;
+    /** The cards are drawn for that height and shown this much smaller, words and all. */
+    static final float SCALE = 0.9f;
     private static final int WHITE = 0xFFFFFFFF, DIM = 0xB3FFFFFF;
     /** Each card's own colour, in its glass and its name. */
     static final int BLUE = 0xFF5DB8FF, PINK = 0xFFFF6FB5, ORANGE = 0xFFFFA63D, VIOLET = 0xFFB57BFF;
@@ -97,7 +99,7 @@ final class HomeCards extends ViewGroup {
             if (v == roulette) roulette.words.invalidate();
             if (focused) {
                 if (v != weather && opened) setOpened(false);
-                else listener.onCardFocused(v, ROUND * density, colorOf(v));
+                else listener.onCardFocused(v, ROUND * SCALE * density, colorOf(v));
             } else {
                 post(() -> {
                     if (!hasFocus()) setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
@@ -170,7 +172,7 @@ final class HomeCards extends ViewGroup {
             weather.setOpen(open);
             place();
             View card = getFocusedChild();
-            if (card != null && card.isFocused()) listener.onCardMoved(card, ROUND * density, colorOf(card));
+            if (card != null && card.isFocused()) listener.onCardMoved(card, ROUND * SCALE * density, colorOf(card));
         });
         animator.setInterpolator(new DecelerateInterpolator(1.6f));
         animator.setDuration(260).start();
@@ -256,15 +258,15 @@ final class HomeCards extends ViewGroup {
                 if (!now.own) return false;
                 CalendarMenu.card(context, now.day, () -> {
                     invalidate();
-                    if (isFocused()) listener.onCardFocused(this, ROUND * density, colorOf(this));   // in the next one's colour
+                    if (isFocused()) listener.onCardFocused(this, ROUND * SCALE * density, colorOf(this));   // in the next one's colour
                 });
                 return true;
             });
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            canvas.scale(density, density);
-            float width = getWidth() / density, room = width - 44;
+            canvas.scale(SCALE * density, SCALE * density);
+            float width = getWidth() / (SCALE * density), room = width - 44;
             LocalDate today = LocalDate.now();
             Next event = Next.from(today);
             LocalDate next = event.day, birthday = event.birthday ? next : null;
@@ -365,7 +367,7 @@ final class HomeCards extends ViewGroup {
         Roulette(Context context) {
             super(context);
             GradientDrawable shape = new GradientDrawable();
-            shape.setCornerRadius(ROUND * density);
+            shape.setCornerRadius(ROUND * SCALE * density);
             shape.setColor(0x01000000);
             setBackground(shape);
             setClipToOutline(true);
@@ -373,7 +375,7 @@ final class HomeCards extends ViewGroup {
             picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
             words = new View(context) {
                 @Override protected void onDraw(Canvas canvas) {
-                    drawWords(canvas, getWidth() / density);
+                    drawWords(canvas, getWidth() / (SCALE * density));
                 }
             };
             FrameLayout.LayoutParams all = new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
@@ -381,7 +383,7 @@ final class HomeCards extends ViewGroup {
             View shade = new View(context);
             shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[] {0xF0000000, 0xA0000000, 0x10000000}));
             shade.setVisibility(GONE);
-            addView(shade, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, Math.round(100 * density), Gravity.BOTTOM));
+            addView(shade, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, Math.round(100 * SCALE * density), Gravity.BOTTOM));
             addView(words, new FrameLayout.LayoutParams(all));
             this.shade = shade;
             setContentDescription("Surprise me");
@@ -432,7 +434,7 @@ final class HomeCards extends ViewGroup {
         }
 
         private void drawWords(Canvas canvas, float width) {
-            canvas.scale(density, density);
+            canvas.scale(SCALE * density, SCALE * density);
             float room = width - 44;
             if (picked != null) {
                 text(canvas, paint, picked.title, 22, 100, 18, medium, WHITE, room);

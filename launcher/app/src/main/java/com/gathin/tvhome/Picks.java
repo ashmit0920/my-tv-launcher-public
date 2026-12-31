@@ -9,7 +9,7 @@ import org.json.JSONObject;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,9 +18,10 @@ final class Picks {
     private Picks() {
     }
 
-    /** One list for each of these apps that is on the TV. */
-    static List<List<WatchNextItem>> load(Context context) {
-        Map<String, List<WatchNextItem>> apps = new LinkedHashMap<>();
+    /** Those whose app is on the TV. Some thousands of titles, so not for the main thread. */
+    static List<WatchNextItem> load(Context context) {
+        List<WatchNextItem> found = new ArrayList<>();
+        Map<String, String> labels = new HashMap<>();   // "" for an app that is not here
         PackageManager pm = context.getPackageManager();
         try (InputStream in = context.getAssets().open("picks.json")) {
             byte[] bytes = new byte[in.available()];
@@ -29,20 +30,24 @@ final class Picks {
             JSONArray all = new JSONArray(new String(bytes, 0, n, StandardCharsets.UTF_8));
             for (int i = 0; i < all.length(); i++) {
                 JSONObject one = all.getJSONObject(i);
-                String app = one.getString("app"), label;
-                try {
-                    label = pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString();
-                } catch (PackageManager.NameNotFoundException e) {
-                    continue;
+                String app = one.getString("app"), label = labels.get(app);
+                if (label == null) {
+                    try {
+                        label = pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString();
+                    } catch (PackageManager.NameNotFoundException e) {
+                        label = "";
+                    }
+                    labels.put(app, label);
                 }
+                if (label.isEmpty()) continue;
                 WatchNextItem item = new WatchNextItem(i, one.getString("title"), null, app, label, one.getString("url"),
                         one.getString("picture"), 0, 0, 0, -1);
                 item.mood = one.getString("mood");
-                apps.computeIfAbsent(app, k -> new ArrayList<>()).add(item);
+                found.add(item);
             }
         } catch (Exception ignored) {
             // The card says that it found nothing.
         }
-        return new ArrayList<>(apps.values());
+        return found;
     }
 }

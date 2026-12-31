@@ -395,7 +395,8 @@ final class HomeCards extends ViewGroup {
         private final View words;
         private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Drawable dice = getContext().getDrawable(R.drawable.ic_dice);
-        private final List<List<WatchNextItem>> pool = Picks.load(getContext());
+        private List<WatchNextItem> pool = new ArrayList<>();
+        private boolean loaded;
         private WatchNextItem shown, picked;
         private int turn = -1;
         private final Runnable spin = this::turn;
@@ -423,6 +424,14 @@ final class HomeCards extends ViewGroup {
             addView(words, new FrameLayout.LayoutParams(all));
             this.shade = shade;
             setContentDescription("Surprise me");
+            new Thread(() -> {
+                List<WatchNextItem> found = Picks.load(context.getApplicationContext());
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    pool = found;
+                    loaded = true;
+                    words.invalidate();
+                });
+            }, "picks").start();
             setOnClickListener(v -> {
                 if (turn >= 0) return;
                 Intent play = evening == null ? null : ContinueRow.intent(getContext(), evening);
@@ -494,11 +503,11 @@ final class HomeCards extends ViewGroup {
         }
 
         private void turn() {
-            // The app first, so each has the same chance however many titles it has.
-            List<WatchNextItem> app = pool.get(random.nextInt(pool.size()));
-            shown = app.get(random.nextInt(app.size()));
+            boolean last = ++turn >= TURNS;
+            shown = pool.get(last ? Deck.next(getContext().getSharedPreferences("deck", Context.MODE_PRIVATE), pool.size())
+                    : random.nextInt(pool.size()));
             words.invalidate();
-            if (++turn < TURNS) {
+            if (!last) {
                 postDelayed(spin, 45 + turn * turn / 2);   // slows down like a wheel
                 return;
             }
@@ -553,8 +562,8 @@ final class HomeCards extends ViewGroup {
             dice.setBounds(0, 0, 100, 100);
             dice.draw(canvas);
             canvas.restore();
-            text(canvas, paint, pool.isEmpty() ? "Nothing yet" : "Can't decide?", 16, 114, 18, regular, WHITE, room);
-            text(canvas, paint, pool.isEmpty() ? "No app found" : "OK picks a film or series", 16, 134, 12, regular, dim(), room);
+            text(canvas, paint, loaded && pool.isEmpty() ? "Nothing yet" : "Can't decide?", 16, 114, 18, regular, WHITE, room);
+            text(canvas, paint, loaded && pool.isEmpty() ? "No app found" : "OK picks a film or series", 16, 134, 12, regular, dim(), room);
         }
     }
 }

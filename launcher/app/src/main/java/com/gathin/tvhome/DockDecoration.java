@@ -160,6 +160,17 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     /** Theme key dock_buddy: someone sitting on the band's top edge at the right; null for nobody. */
     android.graphics.drawable.Drawable buddy;
     private float buddyX, buddyY;
+    /** Told where he sits, each time he is drawn. */
+    Runnable onBuddy;
+
+    float buddyLeft() {
+        return buddyX - buddy.getIntrinsicWidth() / 2f;
+    }
+
+    float buddyTop() {
+        return buddyY - buddy.getIntrinsicHeight() * 0.55f + buddyDrop;   // the seat is just over halfway down the picture
+    }
+
     /** Set while the secret code throws the buddy off the dock. */
     float buddyDrop, buddyTurn;
     /** What the buddy says, in a bubble beside his head; "" for nothing. */
@@ -201,11 +212,12 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         if (buddy == null || buddyY == 0) return;
         int w = buddy.getIntrinsicWidth(), h = buddy.getIntrinsicHeight();
         c.save();
-        c.translate(buddyX - w / 2f, buddyY - h * 0.55f + buddyDrop);   // the seat is just over halfway down the picture
+        c.translate(buddyLeft(), buddyTop());
         c.rotate(buddyTurn, w / 2f, h / 2f);
         buddy.setBounds(0, 0, w, h);
         buddy.draw(c);
         c.restore();
         drawSpeech(c);
+        if (onBuddy != null) onBuddy.run();
     }
 }

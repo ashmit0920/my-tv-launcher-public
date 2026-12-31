@@ -811,6 +811,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (dockDecoration != null && Config.dockBuddy) {
             dockDecoration.buddy = getDrawable(R.drawable.dock_buddy);
             dockDecoration.setSpeechFont(getResources().getFont(R.font.outfit_medium));
+            buddyInFront();
         }
         if (!Config.weatherCity.isEmpty() && singleRow) {
             weatherStrip = new WeatherStrip(this, Config.weatherCity, Config.weatherLatitude, Config.weatherLongitude, Config.homeCards);
@@ -1841,6 +1842,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private DockDecoration dockDecoration;
+
+    /** The focus ring lies over the whole grid, so the dock's buddy is drawn once more above it: his legs hang in front of the ring too. */
+    private void buddyInFront() {
+        android.widget.ImageView front = new android.widget.ImageView(this);
+        front.setImageDrawable(getDrawable(R.drawable.dock_buddy));
+        front.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        front.setAlpha(0f);
+        ViewGroup over = (ViewGroup) glass.getParent();
+        over.addView(front, over.indexOfChild(glass) + 1, new FrameLayout.LayoutParams(
+                dockDecoration.buddy.getIntrinsicWidth(), dockDecoration.buddy.getIntrinsicHeight(), Gravity.TOP | Gravity.LEFT));
+        dockDecoration.onBuddy = () -> {
+            float x = dockDecoration.buddyLeft() - front.getLeft(), y = dockDecoration.buddyTop() - front.getTop();
+            for (View v = grid; v != null && v != over; v = (View) v.getParent()) {
+                x += v.getX();
+                y += v.getY();
+            }
+            front.setTranslationX(x);
+            front.setTranslationY(y);
+            front.setRotation(dockDecoration.buddyTurn);
+        };
+        // Only while the ring reaches him; anywhere else the one in the grid is enough.
+        over.getViewTreeObserver().addOnPreDrawListener(() -> {
+            boolean meet = glass.getVisibility() == View.VISIBLE && grid.getVisibility() == View.VISIBLE
+                    && glass.getX() < front.getX() + front.getWidth() && glass.getX() + glass.getWidth() > front.getX()
+                    && glass.getY() < front.getY() + front.getHeight() && glass.getY() + glass.getHeight() > front.getY();
+            float alpha = meet ? glass.getAlpha() * grid.getAlpha() : 0f;
+            if (front.getAlpha() != alpha) front.setAlpha(alpha);
+            return true;
+        });
+    }
     private android.animation.ValueAnimator buddyAnimator;
 
     private void moveBuddy(float from, float to, float turn, long delay, long ms, android.animation.TimeInterpolator how) {
